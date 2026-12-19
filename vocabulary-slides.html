@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>生詞簡報製作提示詞生成器</title>
+<style>
+  :root {
+    --ink: #263238;
+    --muted: #64748b;
+    --line: #dbe3e8;
+    --paper: #ffffff;
+    --bg: #f3f6f8;
+    --accent: #256b63;
+    --accent-soft: #e7f2ef;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 28px 16px 48px;
+    font-family: "Noto Sans TC", "Microsoft JhengHei", sans-serif;
+    color: var(--ink); background: var(--bg); line-height: 1.65;
+  }
+  .wrap { max-width: 900px; margin: auto; }
+  header { margin-bottom: 22px; }
+  .eyebrow { color: var(--accent); font-size: 13px; font-weight: 700; letter-spacing: .12em; }
+  h1 { margin: 5px 0 8px; font-size: clamp(25px, 5vw, 34px); line-height: 1.25; }
+  header p { color: var(--muted); margin: 0; }
+  .card {
+    background: var(--paper); border: 1px solid var(--line); border-radius: 16px;
+    padding: 22px; margin: 16px 0; box-shadow: 0 5px 18px rgba(30,50,60,.045);
+  }
+  h2 { font-size: 18px; margin: 0 0 16px; }
+  .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 15px; }
+  .field { display: flex; flex-direction: column; gap: 6px; }
+  .field.full { grid-column: 1 / -1; }
+  label, legend { font-size: 14px; font-weight: 700; }
+  input, select, textarea {
+    width: 100%; border: 1px solid #cbd5dc; border-radius: 9px; padding: 11px 12px;
+    font: inherit; color: var(--ink); background: #fff; outline: none;
+  }
+  input:focus, select:focus, textarea:focus { border-color: var(--accent); box-shadow: 0 0 0 3px #256b6318; }
+  textarea { min-height: 86px; resize: vertical; }
+  .hint { color: var(--muted); font-size: 12px; margin-top: -2px; }
+  fieldset { border: 1px solid var(--line); border-radius: 11px; padding: 12px 14px; margin: 0; }
+  .checks { display: flex; flex-wrap: wrap; gap: 10px 18px; margin-top: 8px; }
+  .checks label { display: inline-flex; align-items: center; gap: 7px; font-weight: 400; }
+  .checks input { width: auto; accent-color: var(--accent); }
+  .actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
+  button {
+    border: 0; border-radius: 9px; padding: 11px 18px; font: inherit; font-weight: 700;
+    cursor: pointer; transition: transform .12s, opacity .12s;
+  }
+  button:active { transform: translateY(1px); }
+  .primary { background: var(--accent); color: white; }
+  .secondary { background: var(--accent-soft); color: var(--accent); }
+  .plain { background: #eef1f4; color: #475569; }
+  #output { min-height: 300px; background: #fbfcfd; font-size: 14px; }
+  .output-head { display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; }
+  .status { color: var(--accent); font-size: 13px; min-height: 20px; }
+  .note { background: #f7faf9; border-left: 4px solid var(--accent); padding: 11px 14px; border-radius: 5px; color: #52636a; font-size: 13px; }
+  footer { text-align:center; color:var(--muted); font-size:12px; margin-top:24px; }
+  @media (max-width: 620px) {
+    body { padding: 20px 12px 36px; }
+    .card { padding: 17px; }
+    .grid { grid-template-columns: 1fr; }
+    .field.full { grid-column: auto; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="eyebrow">華語教學 × 教材設計</div>
+    <h1>生詞簡報製作提示詞生成器</h1>
+    <p>填寫課程與生詞資訊，一鍵產生可交給 AI 使用的簡報製作提示詞。</p>
+  </header>
+
+  <section class="card">
+    <h2>01｜課程基本設定</h2>
+    <div class="grid">
+      <div class="field">
+        <label for="level">學生程度</label>
+        <select id="level">
+          <option value="初級">初級</option>
+          <option value="中級">中級</option>
+          <option value="中高級">中高級</option>
+          <option value="高級">高級</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="audience">學生對象</label>
+        <input id="audience" placeholder="例如：成人華語學習者、國小學生">
+      </div>
+      <div class="field">
+        <label for="count">生詞數量</label>
+        <input id="count" type="number" min="1" max="50" value="6">
+      </div>
+      <div class="field">
+        <label for="language">解釋語言</label>
+        <select id="language">
+          <option value="以圖片／情境示意為主，必要時輔以英文核心詞">圖片／情境為主，必要時英文</option>
+          <option value="以圖片／情境示意為主，必要時輔以學生熟悉的媒介語核心詞">圖片／情境為主，必要時媒介語</option>
+          <option value="全程使用簡單中文解釋，避免直接翻譯">簡單中文解釋</option>
+          <option value="以圖片和簡短英文核心詞輔助理解">圖片＋英文</option>
+        </select>
+      </div>
+      <div class="field full">
+        <label for="topic">課程主題／單元</label>
+        <input id="topic" placeholder="例如：日常生活、交通工具、購物、情緒表達">
+      </div>
+      <div class="field full">
+        <label for="vocab">生詞清單</label>
+        <textarea id="vocab" placeholder="每行輸入一個生詞，可加上拼音、詞性或補充說明。&#10;例如：&#10;市場&#10;新鮮&#10;買東西"></textarea>
+        <span class="hint">可直接貼上多個生詞；建議一行一詞。</span>
+      </div>
+      <div class="field full">
+        <label for="known">學生已學過的字詞（不需標拼音）</label>
+        <textarea id="known" placeholder="例如：人、吃、買、地方"></textarea>
+      </div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>02｜簡報視覺與教學設定</h2>
+    <div class="grid">
+      <div class="field">
+        <label for="font">字型建議</label>
+        <select id="font">
+          <option value="依程度選擇：初級使用楷體；中級以上使用清晰易讀的黑體">依程度自動選擇</option>
+          <option value="楷體">楷體</option>
+          <option value="黑體／無襯線字體">黑體／無襯線字體</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="style">簡報風格</label>
+        <select id="style">
+          <option value="簡潔、留白充足、清楚且具有教學感">簡潔教學風</option>
+          <option value="活潑、親切、適合兒童學習，但避免過度裝飾">活潑童趣風</option>
+          <option value="現代、沉穩、適合成人學習者">現代簡約風</option>
+          <option value="以真實生活情境照片為主，呈現自然的語言使用情境">生活情境風</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="hanzi">漢字大小</label>
+        <select id="hanzi">
+          <option value="60–80 pt，作為每頁最主要的視覺焦點">60–80 pt（建議）</option>
+          <option value="約 60 pt">約 60 pt</option>
+          <option value="約 70 pt">約 70 pt</option>
+          <option value="約 80 pt">約 80 pt</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="pinyin">拼音大小</label>
+        <select id="pinyin">
+          <option value="28–36 pt，約為漢字大小的一半">28–36 pt（建議）</option>
+          <option value="約 28 pt">約 28 pt</option>
+          <option value="約 32 pt">約 32 pt</option>
+          <option value="約 36 pt">約 36 pt</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="meaning">詞性與解釋大小</label>
+        <select id="meaning">
+          <option value="24–28 pt，作為輔助資訊，不可搶過漢字焦點">24–28 pt（建議）</option>
+          <option value="約 24 pt">約 24 pt</option>
+          <option value="約 26 pt">約 26 pt</option>
+          <option value="約 28 pt">約 28 pt</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="layout">每頁生詞數量</label>
+        <select id="layout">
+          <option value="原則上一頁只呈現 1 個生詞，另設複習頁">每頁 1 個（建議）</option>
+          <option value="每頁 2 個生詞，仍須保留足夠留白">每頁 2 個</option>
+          <option value="依生詞難度安排，原則上每頁 1 個">依難度安排</option>
+        </select>
+      </div>
+      <div class="field full">
+        <fieldset>
+          <legend>需要呈現的教學元素</legend>
+          <div class="checks">
+            <label><input type="checkbox" id="showPinyin" checked> 生詞拼音</label>
+            <label><input type="checkbox" id="showPOS" checked> 詞性標註</label>
+            <label><input type="checkbox" id="showMeaning" checked> 簡短詞義</label>
+            <label><input type="checkbox" id="showImage" checked> 圖片／情境示意</label>
+            <label><input type="checkbox" id="showExample" checked> 生活化例句</label>
+            <label><input type="checkbox" id="showReview" checked> 最後複習頁</label>
+          </div>
+        </fieldset>
+      </div>
+      <div class="field full">
+        <label for="extra">其他需求（選填）</label>
+        <textarea id="extra" placeholder="例如：使用繁體中文、加入教師提問、圖片避免卡通風格、適合投影幕觀看等"></textarea>
+      </div>
+    </div>
+    <div class="actions">
+      <button class="primary" id="generate">生成提示詞</button>
+      <button class="plain" id="reset" type="button">清除重填</button>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="output-head">
+      <h2>03｜生成結果</h2>
+      <button class="secondary" id="copy" type="button">複製提示詞</button>
+    </div>
+    <textarea id="output" readonly placeholder="完成上方設定後，點選「生成提示詞」，提示詞會顯示在這裡。"></textarea>
+    <div class="status" id="status" aria-live="polite"></div>
+  </section>
+
+  <div class="note">
+    教學設計原則：生詞簡報的核心是建立「音、形、義」的連結。畫面應以漢字為視覺焦點，優先透過圖片或情境協助理解，避免文字過多及學生過度依賴母語翻譯。
+  </div>
+  <footer>生詞簡報製作提示詞生成器｜可離線使用</footer>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+function value(id) { return $(id).value.trim(); }
+function checked(id) { return $(id).checked; }
+
+function generatePrompt() {
+  const vocab = value("vocab").split(/\n|,|，|、/).map(x => x.trim()).filter(Boolean);
+  if (!vocab.length) {
+    $("status").textContent = "請先輸入至少一個生詞。";
+    $("vocab").focus();
+    return;
+  }
+  const known = value("known") || "未特別指定；請依課程程度判斷哪些字詞屬於已學內容";
+  const elements = [];
+  if (checked("showPinyin")) elements.push("拼音（只標示新詞或容易讀錯的字；已學過的字詞不重複標音，聲調符號必須正確清晰）");
+  if (checked("showPOS")) elements.push("詞性（以 n.、v.、adj. 等簡潔格式標註）");
+  if (checked("showMeaning")) elements.push("精簡詞義（只呈現理解所需的核心意思）");
+  if (checked("showImage")) elements.push("圖片或生活情境示意，圖像優先於文字");
+  if (checked("showExample")) elements.push("自然、簡短且符合學生程度的生活化例句");
+  if (checked("showReview")) elements.push("最後安排生詞複習頁，協助學生回想詞義並辨認生詞");
+
+  const font = value("font") === "依程度自動選擇"
+    ? (value("level") === "初級" ? "初級使用楷體，讓學生觀察筆畫與手寫字形；中級以上使用清晰的黑體" : "中級以上使用清晰易讀的黑體")
+    : value("font");
+
+  const prompt = `你是一位具備華語文教學專業的教師，也是一位擅長教材視覺設計的簡報製作者。請根據以下資訊，製作一份適合華語學習者的「生詞簡報（Vocabulary Slides）」。
+
+【課程資訊】
+- 學生程度：${value("level")}
+- 學生對象：${value("audience") || "未指定，請依程度採用清楚易懂的呈現方式"}
+- 課程主題／單元：${value("topic") || "依生詞內容統整"}
+- 生詞數量：${value("count") || vocab.length}
+- 生詞清單：
+${vocab.map((w, i) => `${i + 1}. ${w}`).join("\n")}
+- 學生已學過的字詞（原則上不需重複標音）：${known}
+
+【簡報核心目標】
+讓學生建立生詞「音、形、義」之間的連結。每頁資訊必須精簡、清楚，避免過多文字造成視覺干擾。${value("layout")}。
+
+【字型與字級規範】
+- 字型：${font}。
+- 漢字：${value("hanzi")}，是整頁最大的視覺焦點。
+- 拼音：${value("pinyin")}，約為漢字字級的一半，緊貼漢字上方或下方。
+- 詞性與解釋：${value("meaning")}，屬於輔助資訊，不可搶走漢字的視覺焦點。
+- 字體需清晰易讀，版面留白充足，適合教室投影觀看。
+
+【拼音呈現原則】
+${checked("showPinyin") ? "- 只為尚未學過的生詞或容易讀錯的字標示漢語拼音，已學過的字詞不必重複標音。\n- 拼音必須使用正確的漢語拼音及聲調符號，聲調位置清楚，不可漏標、錯標或變形。\n- 拼音放在漢字正上方或正下方，與對應漢字保持明確關係。" : "- 本次不需要呈現拼音。"}
+- 不可自行猜測多音字讀音；須依詞語在句中的實際讀音標示。
+
+【詞義與視覺輔助】
+- 解釋方式：${value("language")}。
+${checked("showImage") ? "- 優先使用清楚、具體且符合詞義的圖片或情境圖；抽象詞可用情境、人物動作或簡單示意圖呈現。\n- 圖片必須能直接協助理解該詞，不可只作裝飾。" : "- 不需加入圖片，請以簡潔文字呈現詞義。"}
+${checked("showMeaning") ? "- 若使用英文或其他媒介語，只放 1–2 個核心對應詞，不要貼上整段字典定義。\n- 詞性以括號簡潔標註在詞義旁，例如（n.）、（v.）、（adj.）。" : "- 不需提供額外詞義文字，請以視覺或教學情境引導理解。"}
+
+【每頁內容】
+${elements.length ? elements.map(x => "- " + x).join("\n") : "- 以生詞本身為主，保持畫面極簡。"}
+- 每個生詞的漢字、拼音、詞性、詞義及圖片必須一一對應，不可混淆。
+- 例句需符合${value("level")}程度，句型自然，避免一次引入太多新詞。
+- 不要在單頁塞入過多資訊；若內容較多，請拆分頁面。
+- 開場可有簡潔的單元標題頁，但不要加入冗長前言。
+
+【整體視覺風格】
+${value("style")}。
+- 配色和諧、對比清楚，避免花俏背景、過多裝飾、複雜動畫及不必要圖示。
+- 每頁維持一致的版面邏輯，讓學生能快速辨識漢字、讀音與詞義。
+- 請使用繁體中文。
+
+【其他需求】
+${value("extra") || "無"}
+
+【輸出要求】
+請依序產出簡報頁面內容，逐頁列出：頁碼、頁面標題、生詞、拼音（若需要）、詞性、簡短詞義、圖片／情境建議及例句（若需要）。若具備簡報製作功能，請直接製作成可編輯的投影片。完成前請檢查拼音、聲調、詞性、詞義與例句是否正確。`;
+
+  $("output").value = prompt;
+  $("status").textContent = `已完成！已將 ${vocab.length} 個生詞整理成提示詞。`;
+  $("output").focus();
+}
+
+$("generate").addEventListener("click", generatePrompt);
+$("copy").addEventListener("click", async () => {
+  const text = $("output").value;
+  if (!text) { $("status").textContent = "目前沒有可複製的提示詞。"; return; }
+  try {
+    await navigator.clipboard.writeText(text);
+    $("status").textContent = "已複製提示詞，可以貼到 AI 對話框使用。";
+  } catch (e) {
+    $("output").select();
+    document.execCommand("copy");
+    $("status").textContent = "已嘗試複製提示詞；若未成功，請手動複製。";
+  }
+});
+$("reset").addEventListener("click", () => {
+  ["audience","topic","vocab","known","extra","output"].forEach(id => $(id).value = "");
+  $("level").value = "初級";
+  $("count").value = "6";
+  $("language").selectedIndex = 0;
+  $("font").selectedIndex = 0;
+  $("style").selectedIndex = 0;
+  $("hanzi").selectedIndex = 0;
+  $("pinyin").selectedIndex = 0;
+  $("meaning").selectedIndex = 0;
+  $("layout").selectedIndex = 0;
+  ["showPinyin","showPOS","showMeaning","showImage","showExample","showReview"].forEach(id => $(id).checked = true);
+  $("status").textContent = "已清除內容。";
+});
+</script>
+</body>
+</html>

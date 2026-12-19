@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>語法點簡報製作提示詞生成器</title>
+<style>
+:root{--ink:#263238;--muted:#64748b;--line:#dbe3e8;--paper:#fff;--bg:#f3f6f8;--accent:#315f91;--soft:#eaf1f8}
+*{box-sizing:border-box}
+body{margin:0;padding:28px 16px 48px;font-family:"Noto Sans TC","Microsoft JhengHei",sans-serif;color:var(--ink);background:var(--bg);line-height:1.65}
+.wrap{max-width:920px;margin:auto}header{margin-bottom:22px}.eyebrow{color:var(--accent);font-size:13px;font-weight:700;letter-spacing:.12em}
+h1{margin:5px 0 8px;font-size:clamp(25px,5vw,34px);line-height:1.25}header p{color:var(--muted);margin:0}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:22px;margin:16px 0;box-shadow:0 5px 18px rgba(30,50,60,.045)}
+h2{font-size:18px;margin:0 0 16px}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px}
+.field{display:flex;flex-direction:column;gap:6px}.field.full{grid-column:1/-1}
+label,legend{font-size:14px;font-weight:700}
+input,select,textarea{width:100%;border:1px solid #cbd5dc;border-radius:9px;padding:11px 12px;font:inherit;color:var(--ink);background:#fff;outline:none}
+input:focus,select:focus,textarea:focus{border-color:var(--accent);box-shadow:0 0 0 3px #315f9118}
+textarea{min-height:86px;resize:vertical}.hint{color:var(--muted);font-size:12px;margin-top:-2px}
+fieldset{border:1px solid var(--line);border-radius:11px;padding:12px 14px;margin:0}
+.checks{display:flex;flex-wrap:wrap;gap:10px 18px;margin-top:8px}.checks label{display:inline-flex;align-items:center;gap:7px;font-weight:400}.checks input{width:auto;accent-color:var(--accent)}
+.actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}
+button{border:0;border-radius:9px;padding:11px 18px;font:inherit;font-weight:700;cursor:pointer}
+.primary{background:var(--accent);color:white}.secondary{background:var(--soft);color:var(--accent)}.plain{background:#eef1f4;color:#475569}
+#output{min-height:370px;background:#fbfcfd;font-size:14px}.output-head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.status{color:var(--accent);font-size:13px;min-height:20px}.note{background:#f7f9fc;border-left:4px solid var(--accent);padding:11px 14px;border-radius:5px;color:#52636a;font-size:13px}
+footer{text-align:center;color:var(--muted);font-size:12px;margin-top:24px}
+@media(max-width:620px){body{padding:20px 12px 36px}.card{padding:17px}.grid{grid-template-columns:1fr}.field.full{grid-column:auto}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+<div class="eyebrow">華語教學 × 教材設計</div>
+<h1>語法點簡報製作提示詞生成器</h1>
+<p>設定語法結構、例句與教學情境，自動產生強調「結構視覺化」的簡報提示詞。</p>
+</header>
+
+<section class="card">
+<h2>01｜課程與語法資訊</h2>
+<div class="grid">
+<div class="field"><label for="level">學生程度</label><select id="level"><option>初級</option><option>中級</option><option>中高級</option><option>高級</option></select></div>
+<div class="field"><label for="audience">學生對象</label><input id="audience" placeholder="例如：成人華語學習者、國中生"></div>
+<div class="field"><label for="topic">課程主題／單元</label><input id="topic" placeholder="例如：完成動作、比較句、把字句"></div>
+<div class="field"><label for="language">功能說明語言</label><select id="language"><option value="必要時以英文呈現，控制在一行以內">英文（最多一行）</option><option value="使用簡單中文呈現，控制在一行以內">簡單中文（最多一行）</option><option value="不使用媒介語翻譯，以例句和情境呈現">不使用媒介語</option></select></div>
+<div class="field full"><label for="grammar">語法點／句型名稱</label><input id="grammar" placeholder="例如：動詞 + 過 + 受詞（表示經驗）"></div>
+<div class="field full"><label for="formula">句型公式</label><input id="formula" placeholder="例如：S + V + 過 + O；如果不確定，可留白讓 AI 根據語法點整理"></div>
+<div class="field full"><label for="examples">例句</label><textarea id="examples" placeholder="每行輸入一個例句，建議提供 2–3 句。&#10;例如：&#10;我去過日本。&#10;他吃過北京烤鴨。"></textarea><span class="hint">請提供自然、正確且符合學生程度的例句；每頁最多 2–3 句。</span></div>
+<div class="field full"><label for="context">語用情境／使用場合</label><textarea id="context" placeholder="例如：朋友分享旅遊經驗、詢問對方是否嘗試過某種食物"></textarea></div>
+<div class="field full"><label for="contrast">易混淆句型或常見錯誤（選填）</label><textarea id="contrast" placeholder="例如：過（經驗）與了（完成／狀態變化）的差異"></textarea></div>
+</div>
+</section>
+
+<section class="card">
+<h2>02｜版面與視覺設定</h2>
+<div class="grid">
+<div class="field"><label for="font">字型</label><select id="font"><option value="無襯線黑體（例如思源黑體），字形清楚，適合投影閱讀">無襯線黑體／思源黑體（建議）</option><option value="其他清晰易讀的無襯線字體">其他無襯線字體</option></select></div>
+<div class="field"><label for="style">簡報風格</label><select id="style"><option value="簡潔、專業、留白充足，以結構和色彩對應為主">簡潔教學風</option><option value="現代、清爽、適合成人學習者">現代簡約風</option><option value="活潑但不花俏，適合兒童或青少年">活潑清楚風</option></select></div>
+<div class="field"><label for="formulaSize">句型公式字級</label><select id="formulaSize"><option>40–48 pt（加粗，置於畫面上方）</option><option>約 40 pt</option><option>約 44 pt</option><option>約 48 pt</option></select></div>
+<div class="field"><label for="exampleSize">例句字級</label><select id="exampleSize"><option>32–36 pt</option><option>約 32 pt</option><option>約 34 pt</option><option>約 36 pt</option></select></div>
+<div class="field"><label for="explainSize">功能／解釋字級</label><select id="explainSize"><option>24–28 pt</option><option>約 24 pt</option><option>約 26 pt</option><option>約 28 pt</option></select></div>
+<div class="field"><label for="pinyinSize">例句拼音字級</label><select id="pinyinSize"><option>18–20 pt，顏色使用淺灰色</option><option>約 18 pt，淺灰色</option><option>約 20 pt，淺灰色</option></select></div>
+<div class="field"><label for="color">核心語法詞強調色</label><select id="color"><option value="紅色">紅色</option><option value="藍色">藍色</option><option value="橘色">橘色</option><option value="綠色">綠色</option><option value="紫色">紫色</option><option value="選擇一組高對比且色盲友善的固定強調色">由 AI 選擇清晰配色</option></select></div>
+<div class="field"><label for="slideCount">簡報頁數</label><select id="slideCount"><option value="依語法難度安排，避免單頁資訊過多">依內容安排</option><option value="約 3–5 頁">3–5 頁</option><option value="約 6–8 頁">6–8 頁</option><option value="約 9–12 頁">9–12 頁</option></select></div>
+<div class="field full"><fieldset><legend>需要呈現的教學內容</legend><div class="checks">
+<label><input type="checkbox" id="showFormula" checked> 句型公式</label>
+<label><input type="checkbox" id="showColor" checked> 色彩對應標示</label>
+<label><input type="checkbox" id="showPinyin" checked> 例句拼音</label>
+<label><input type="checkbox" id="showFunction" checked> 語法功能</label>
+<label><input type="checkbox" id="showContext" checked> 語用情境</label>
+<label><input type="checkbox" id="showError" checked> 常見錯誤／對比</label>
+<label><input type="checkbox" id="showPractice" checked> 引導練習</label>
+</div></fieldset></div>
+<div class="field full"><label for="extra">其他需求（選填）</label><textarea id="extra" placeholder="例如：使用繁體中文、加入教師提問、例句需貼近台灣生活情境"></textarea></div>
+</div>
+<div class="actions"><button class="primary" id="generate">生成提示詞</button><button class="plain" id="reset" type="button">清除重填</button></div>
+</section>
+
+<section class="card">
+<div class="output-head"><h2>03｜生成結果</h2><button class="secondary" id="copy" type="button">複製提示詞</button></div>
+<textarea id="output" readonly placeholder="完成設定後，點選「生成提示詞」，提示詞會顯示在這裡。"></textarea>
+<div class="status" id="status" aria-live="polite"></div>
+</section>
+
+<div class="note">教學設計原則：語法簡報應讓學生看見「句型結構」與「語用情境」。以公式取代長篇規則說明，並使用一致的顏色標示公式與例句中的對應成分，讓學生透過視覺建立結構連結。</div>
+<footer>語法點簡報製作提示詞生成器｜可離線使用</footer>
+</div>
+
+<script>
+const $=id=>document.getElementById(id), val=id=>$(id).value.trim(), on=id=>$(id).checked;
+function generate(){
+ const examples=val("examples").split(/\n/).map(x=>x.trim()).filter(Boolean);
+ if(!val("grammar")){$("status").textContent="請先填寫語法點／句型名稱。";$("grammar").focus();return;}
+ if(!examples.length){$("status").textContent="請至少輸入一個例句，讓提示詞能對應語法結構。";$("examples").focus();return;}
+ const items=[];
+ if(on("showFormula"))items.push("清楚的句型公式，放在畫面上方");
+ if(on("showColor"))items.push("公式與例句中的核心語法成分使用相同顏色標示");
+ if(on("showPinyin"))items.push("例句中僅為生詞或易讀錯字加拼音");
+ if(on("showFunction"))items.push("一行以內的語法功能說明");
+ if(on("showContext"))items.push("語用情境或簡短對話");
+ if(on("showError"))items.push("常見錯誤或易混淆句型對比");
+ if(on("showPractice"))items.push("簡短的引導練習或替換練習");
+ const p=`你是一位專業的華語文教師，也擅長製作清楚易懂的教學簡報。請依照以下資訊，設計一份「語法點簡報（Grammar Slides）」，讓學生看懂句型結構，並理解該句型在真實溝通中的語用情境。
+
+【課程資訊】
+- 學生程度：${val("level")}
+- 學生對象：${val("audience")||"未指定，請依程度調整內容"}
+- 課程主題／單元：${val("topic")||"依語法點規劃"}
+- 語法點／句型名稱：${val("grammar")}
+- 句型公式：${val("formula")||"請根據正確的語法規則整理成簡潔公式，並標示各成分功能"}
+- 教學例句：
+${examples.map((x,i)=>`${i+1}. ${x}`).join("\n")}
+- 語用情境：${val("context")||"請依句型功能設計自然、真實的生活情境"}
+- 易混淆句型／常見錯誤：${val("contrast")||"若有必要，請補充學習者常見錯誤；沒有則不需硬加"}
+
+【核心教學目標】
+讓學生理解「句型結構」與「語用情境」，重點在於將抽象語法規則視覺化拆解。避免長篇大論，以公式、例句、顏色對應及情境引導呈現。
+
+【字型與字級】
+- 字型：${val("font")}。
+- 句型公式：${val("formulaSize")}，置於畫面上方最顯眼處並加粗。
+- 例句：${val("exampleSize")}，確保教室後排也能清楚閱讀；單頁最多 2–3 個例句。
+- 語法功能／解釋：${val("explainSize")}。
+- 拼音：${val("pinyinSize")}，只作輔助資訊，不可搶過漢字與句型結構的視覺重心。
+
+【拼音規範】
+${on("showPinyin")?"- 句型公式通常不加拼音，保持公式純粹精簡。\n- 例句原則上只為生詞或容易讀錯的字加漢語拼音；不可整句全部標音。\n- 拼音顏色使用淺灰色，或以較小字級呈現，聲調符號須正確清晰。\n- 中高級及高級例句完全不放拼音。":"- 不呈現拼音，讓學生專注漢字與句型結構。"}
+
+【句型公式與色彩編碼】
+${on("showFormula")?"- 將語法結構整理成簡潔公式，例如 S + V + 了 + O，不使用大段文字代替公式。":"- 不需獨立呈現公式，但仍須清楚拆解句型成分。"}
+${on("showColor")?`- 將公式中的核心語法成分以${val("color")}標示。\n- 下方例句中對應的語法詞或結構必須使用完全相同的顏色。\n- 同一語法成分在所有頁面維持一致顏色，並可用底線、色塊或括號輔助，但不可過度裝飾。\n- 若公式含有多個不同功能的成分，請使用不同且固定的顏色區分，並提供簡潔圖例。`:"- 不使用特定顏色編碼，改以括號、底線或分段方式呈現結構對應。"}
+- 例句中的語法成分必須與公式逐一對應，不可標錯或任意改變句子。
+
+【語法功能與情境說明】
+${on("showFunction")?`- 功能說明使用${val("language")}，最多一行，避免字典式或教科書式長篇解釋。`:"- 不另外放置語法功能文字，透過例句與情境呈現。"}
+${on("showContext")?"- 使用簡單圖片、情境對話或生活場景，呈現這個句型在什麼場合、為何使用。\n- 情境需自然且符合學生程度，不要只列抽象定義。":"- 不需另外安排情境頁。"}
+
+【簡報內容安排】
+${items.map(x=>"- "+x).join("\n")}
+- 建議頁面安排：語法情境導入 → 句型公式拆解 → 例句顏色對應 → 語用情境／對話 → 練習與回顧；依語法難度彈性調整。
+- 頁數：${val("slideCount")}。
+- 每頁只處理一個主要教學重點，保持留白；例句每頁最多 2–3 個。
+- 練習應能讓學生辨認、替換或實際使用句型，而不只是背誦規則。
+
+【整體視覺風格】
+- ${val("style")}。
+- 使用一致的字體、配色與版面。
+- 避免花俏背景、過多圖示、過多動畫及密集文字。
+- 使用繁體中文，確保投影時文字清晰、對比足夠。
+
+【其他需求】
+${val("extra")||"無"}
+
+【輸出要求】
+請逐頁列出頁碼、頁面標題、句型公式、例句、顏色標示方式、語法功能及情境安排（依所選項目呈現）。若具備簡報製作功能，請直接製作成可編輯投影片。完成前請確認語法規則、例句自然度、公式與例句的成分對應、拼音及顏色標示皆正確。`;
+ $("output").value=p;$("status").textContent=`提示詞已生成！已納入 ${examples.length} 個例句。`;$("output").focus();
+}
+$("generate").addEventListener("click",generate);
+$("copy").addEventListener("click",async()=>{if(!$("output").value){$("status").textContent="目前沒有可複製的提示詞。";return;}try{await navigator.clipboard.writeText($("output").value);$("status").textContent="已複製提示詞，可以貼到 AI 對話框使用。";}catch(e){$("output").select();document.execCommand("copy");$("status").textContent="已嘗試複製；若未成功，請手動複製。";}});
+$("reset").addEventListener("click",()=>{["audience","topic","grammar","formula","examples","context","contrast","extra","output"].forEach(id=>$(id).value="");["level","language","font","style","formulaSize","exampleSize","explainSize","pinyinSize","color","slideCount"].forEach(id=>$(id).selectedIndex=0);["showFormula","showColor","showPinyin","showFunction","showContext","showError","showPractice"].forEach(id=>$(id).checked=true);$("status").textContent="已清除內容。";});
+</script>
+</body>
+</html>

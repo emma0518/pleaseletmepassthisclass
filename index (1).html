@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>華語備課系統</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@600;800&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#eef2f1;--side:#e2eae8;--ink:#16292c;--mut:#5b6b6e;--line:#c9d4d2;--rail:#0f5f5a;--on:#0f5f5a;--onfg:#fff}
+@media(prefers-color-scheme:dark){:root{--bg:#101a1c;--side:#16252a;--ink:#e6efee;--mut:#97a9ab;--line:#2b3d40;--rail:#4fc3b8;--on:#4fc3b8;--onfg:#0b1416}}
+*{box-sizing:border-box}html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.6 "Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;display:grid;grid-template-columns:270px 1fr}
+aside{background:var(--side);border-right:1px solid var(--line);padding:28px 18px;overflow:auto}
+h1{font:800 1.9rem/1.2 "Noto Serif TC",serif;margin:0 0 6px;letter-spacing:.04em;cursor:pointer}
+.sub{margin:0 0 22px;color:var(--mut);font-size:.85rem}
+.grp{display:flex;gap:10px;align-items:baseline;border-top:2px solid var(--rail);margin-top:18px;padding-top:8px;font:600 .95rem "Noto Serif TC",serif}
+.grp span{color:var(--rail)}
+.item{display:block;width:100%;text-align:left;font:inherit;font-size:.95rem;color:inherit;background:none;border:0;border-radius:8px;padding:9px 12px;margin-top:4px;cursor:pointer}
+.item:hover{background:var(--bg)}
+.item.on{background:var(--on);color:var(--onfg);font-weight:700}
+.item:focus-visible{outline:2px solid var(--rail);outline-offset:2px}
+main{position:relative;min-width:0;display:flex;flex-direction:column}
+.bar{display:none}
+iframe{flex:1;width:100%;border:0;background:#fff;display:none}
+.home{padding:64px 48px;max-width:640px}
+.home h2{font:800 2rem/1.3 "Noto Serif TC",serif;margin:0 0 12px}
+.home p{color:var(--mut);margin:0 0 20px}
+.home button{font:inherit;font-weight:700;background:var(--on);color:var(--onfg);border:0;border-radius:10px;padding:11px 20px;cursor:pointer}
+@media(max-width:800px){
+body{grid-template-columns:1fr;grid-template-rows:auto 1fr;height:100dvh}
+aside{max-height:46vh;border-right:0;border-bottom:1px solid var(--line);padding:14px}
+.sub{display:none}h1{font-size:1.4rem}.home{padding:32px 20px}
+body.open aside{display:none}
+body.open .bar{display:block;padding:8px 12px;background:var(--side);border-bottom:1px solid var(--line)}
+.bar button{font:inherit;background:none;border:0;color:var(--rail);font-weight:700;cursor:pointer}
+body.open{grid-template-rows:1fr}
+body.open main{height:100dvh}
+}
+</style>
+</head>
+<body>
+<aside>
+<h1 id="homeBtn" role="button" tabindex="0">華語<br>備課系統</h1>
+<p class="sub">依備課順序排列，點選工具就在右側開啟。</p>
+<div class="grp"><span>1</span>分析教材</div><button class="item" data-id="tbcl">教材 × TBCL 詞彙分級資料庫</button><div class="grp"><span>2</span>教學呈現</div><button class="item" data-id="vocab">生詞簡報提示詞</button><button class="item" data-id="gslides">語法點簡報提示詞</button><button class="item" data-id="gdiagram">語法點示意圖</button><div class="grp"><span>3</span>課堂活動</div><button class="item" data-id="infogap">資訊差工作單</button><div class="grp"><span>4</span>評量出題</div><button class="item" data-id="reading">標準閱讀理解</button><button class="item" data-id="cloze">高誘答克漏字</button>
+</aside>
+<main>
+<div class="bar"><button id="back">← 回到工具列表</button></div>
+<div class="home" id="home">
+<h2>選一個工具開始備課</h2>
+<p>從左側選擇工具。流程依序是分析教材、教學呈現、課堂活動、評量出題。</p>
+<button id="first">開啟第一個工具</button>
+</div>
+<iframe id="frame" title="備課工具" allow="clipboard-write; clipboard-read"></iframe>
+</main>
+<script>
+var items=[].slice.call(document.querySelectorAll(".item")),frame=document.getElementById("frame"),home=document.getElementById("home"),cur=null;
+var FILES={"tbcl": "tbcl-vocabulary-db.html", "vocab": "vocabulary-slides.html", "gslides": "grammar-slides.html", "gdiagram": "grammar-diagram.html", "infogap": "information-gap.html", "reading": "reading-comprehension.html", "cloze": "cloze-test.html"};
+function show(id,noHash){
+ if(!FILES[id]){goHome();return}
+ if(cur!==id){frame.src=FILES[id];cur=id}
+ frame.style.display="block";home.style.display="none";document.body.classList.add("open");
+ items.forEach(function(b){b.classList.toggle("on",b.dataset.id===id)});
+ try{if(!noHash)location.hash=id}catch(e){}
+ document.title=document.querySelector('.item[data-id="'+id+'"]').textContent+"｜華語備課系統";
+}
+function goHome(){
+ cur=null;frame.removeAttribute("src");frame.style.display="none";home.style.display="block";document.body.classList.remove("open");
+ items.forEach(function(b){b.classList.remove("on")});document.title="華語備課系統";
+ try{history.replaceState(null,"",location.pathname)}catch(e){}
+}
+items.forEach(function(b){b.addEventListener("click",function(){show(b.dataset.id)})});
+document.getElementById("homeBtn").addEventListener("click",goHome);
+document.getElementById("homeBtn").addEventListener("keydown",function(e){if(e.key==="Enter")goHome()});
+document.getElementById("back").addEventListener("click",goHome);
+document.getElementById("first").addEventListener("click",function(){show(items[0].dataset.id)});
+window.addEventListener("hashchange",function(){var h=location.hash.slice(1);h?show(h,true):goHome()});
+if(location.hash.length>1)show(location.hash.slice(1),true);
+</script>
+</body>
+</html>

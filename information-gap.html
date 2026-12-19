@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>資訊差工作單生成器</title>
+<style>
+:root{--ink:#243247;--muted:#65758b;--line:#d9e1ea;--paper:#fff;--bg:#f3f6fa;--blue:#2459a6;--blue2:#eaf1fc;--green:#eaf6ef;--amber:#fff5df}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Noto Sans TC",sans-serif;line-height:1.65}
+header{background:linear-gradient(120deg,#173c70,#2d68ad);color:white;padding:28px 20px}
+header .wrap,main{max-width:1120px;margin:auto}h1{margin:0 0 5px;font-size:clamp(1.55rem,3vw,2.2rem)}header p{margin:0;color:#e4edfb}
+main{padding:22px 16px 48px}.layout{display:grid;grid-template-columns: minmax(280px, .9fr) minmax(340px,1.1fr);gap:18px}
+.panel{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:20px;box-shadow:0 4px 16px #20334b0a}
+h2{font-size:1.15rem;margin:0 0 14px}h3{font-size:1rem;margin:18px 0 8px}
+label{display:block;font-weight:650;margin:12px 0 5px}input,select,textarea{width:100%;border:1px solid #cbd5e1;border-radius:8px;padding:10px 11px;font:inherit;color:inherit;background:white}
+textarea{min-height:180px;resize:vertical}.small{font-size:.88rem;color:var(--muted)}.row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+button{border:0;border-radius:9px;padding:10px 15px;font:inherit;font-weight:650;cursor:pointer}
+.primary{background:var(--blue);color:white}.secondary{background:var(--blue2);color:#204c8c}.ghost{background:#eef1f5;color:#34445a}
+.actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:16px}.hint{background:var(--blue2);border-left:4px solid var(--blue);padding:10px 12px;border-radius:6px;font-size:.9rem;margin-top:12px}
+.result{display:none}.tabs{display:flex;gap:7px;flex-wrap:wrap;border-bottom:1px solid var(--line);padding-bottom:10px;margin-bottom:14px}
+.tab{background:#eef1f5;color:#40516a;padding:7px 12px}.tab.active{background:var(--blue);color:white}
+.sheet{border:1px solid var(--line);border-radius:10px;padding:17px;min-height:250px;background:white}
+.sheet h3{margin-top:0}.sheet textarea{min-height:260px;border-color:#dbe3ec;background:#fcfdff}
+.notice{padding:10px 12px;border-radius:8px;background:var(--amber);font-size:.88rem;margin:12px 0}
+.checks{display:grid;grid-template-columns:1fr 1fr;gap:8px}.check{background:#f7f9fc;border:1px solid var(--line);padding:9px;border-radius:8px;font-size:.9rem}
+footer{text-align:center;color:var(--muted);font-size:.82rem;padding:16px}
+@media(max-width:800px){.layout{grid-template-columns:1fr}.row{grid-template-columns:1fr}}
+@media print{body{background:white}.no-print,header,.input-panel,.tabs,footer{display:none!important}.layout{display:block}.panel{border:0;box-shadow:none;padding:0}.result{display:block!important}.sheet{page-break-after:always;border:0}.sheet textarea{border:0;min-height:0}}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+<h1>資訊差工作單生成器</h1>
+<p>將華語文本轉化為 A／B 資訊差任務，並檢查資訊互補與溝通必要性。</p>
+</div></header>
+<main>
+<div class="layout">
+<section class="panel input-panel">
+<h2>一、輸入教材與設定</h2>
+<label for="lesson">華語課文／教材內容</label>
+<textarea id="lesson" placeholder="請貼上課文。例如：星期六上午，小安九點到車站等朋友。朋友九點十分到，兩人之後去書店買書，中午十二點一起吃午飯。"></textarea>
+<div class="row">
+<div><label for="level">學生程度</label><select id="level"><option>入門級</option><option selected>基礎級</option><option>進階級</option><option>高階級</option></select></div>
+<div><label for="type">資訊差類型</label><select id="type"><option value="auto">自動建議</option><option value="matrix">矩陣填空／資訊交換</option><option value="jigsaw">拼圖閱讀／資訊拼湊</option><option value="map">地圖導航／位置資訊</option><option value="perspective">視角拼湊／人物需求</option></select></div>
+</div>
+<label for="vocab">已學詞彙（選填，以逗號分隔）</label><input id="vocab" placeholder="例如：星期六、上午、車站、朋友、書店">
+<label for="grammar">已學語法（選填）</label><input id="grammar" placeholder="例如：先……再……、……以後、幾點">
+<label for="goal">本次練習目標（選填）</label><input id="goal" placeholder="例如：詢問時間、說明事件先後">
+<div class="hint">本工具在瀏覽器端以規則與範本產生初稿，不會連接外部 AI。請教師檢查文本理解、資訊分配與語言難度後再使用。</div>
+<div class="actions"><button class="primary" id="generate">生成 A／B 工作單</button><button class="ghost" id="sample">載入示例課文</button><button class="ghost" id="clear">清除</button></div>
+</section>
+<section class="panel">
+<h2>二、生成結果</h2>
+<div id="empty" class="small">輸入課文後，按「生成 A／B 工作單」。系統會提供活動類型建議、A 卷、B 卷與教師核對內容。</div>
+<div id="result" class="result">
+<div id="recommendation" class="hint"></div>
+<div class="tabs no-print">
+<button class="tab active" data-tab="a">A 卷</button><button class="tab" data-tab="b">B 卷</button><button class="tab" data-tab="teacher">教師答案與檢核</button>
+</div>
+<div class="sheet" id="sheetA"><h3>A 卷｜學生工作單</h3><textarea id="outA"></textarea></div>
+<div class="sheet" id="sheetB" style="display:none"><h3>B 卷｜學生工作單</h3><textarea id="outB"></textarea></div>
+<div class="sheet" id="sheetTeacher" style="display:none"><h3>教師版｜母表與檢核</h3><textarea id="outTeacher"></textarea></div>
+<div class="actions no-print"><button class="secondary" id="copy">複製目前工作單</button><button class="secondary" id="download">下載全部內容（TXT）</button><button class="primary" onclick="window.print()">列印／另存 PDF</button></div>
+</div>
+</section>
+</div>
+<section class="panel" style="margin-top:18px">
+<h2>三、發下前的品質檢查</h2>
+<div class="checks">
+<div class="check">□ A、B 是否各自持有不同的必要資訊？</div><div class="check">□ 只看單一份工作單，是否無法完成任務？</div>
+<div class="check">□ 合併資訊後，是否能得到明確成果？</div><div class="check">□ 人物、時間、單位與指涉是否一致？</div>
+<div class="check">□ 詞彙與語法是否符合學生程度？</div><div class="check">□ 雙方是否都有詢問、回答或確認的機會？</div>
+</div>
+<p class="small">提醒：若學生已熟悉課文並知道所有答案，單純挖空可能不再形成真正的資訊隙。可調整人物、時間、數量或情境，並重新核對答案。</p>
+</section>
+</main>
+<footer>資訊差工作單生成器｜教師編輯與核對版</footer>
+<script>
+const $=id=>document.getElementById(id);
+let current='a', outputs={a:'',b:'',teacher:''};
+function splitSentences(t){return t.replace(/\n+/g,'。').split(/[。！？!?；;]/).map(x=>x.trim()).filter(x=>x.length>5)}
+function pickType(text, chosen){
+ if(chosen!=='auto')return chosen;
+ if(/左邊|右邊|旁邊|對面|直走|轉彎|附近|路口/.test(text))return'map';
+ if(/需要|想要|希望|不能|可以|預算|有空|喜歡/.test(text))return'perspective';
+ if(/星期|上午|下午|幾點|價格|元|時間|地點/.test(text))return'matrix';
+ return'jigsaw';
+}
+const names={matrix:'矩陣填空／資訊交換',jigsaw:'拼圖閱讀／資訊拼湊',map:'地圖導航／位置資訊',perspective:'視角拼湊／人物需求'};
+function generate(){
+ const text=$('lesson').value.trim(); if(!text){alert('請先輸入課文內容。');return}
+ const type=pickType(text,$('type').value), s=splitSentences(text), level=$('level').value;
+ const vocab=$('vocab').value.trim()||'依本班已學詞彙調整', grammar=$('grammar').value.trim()||'依本班已學語法調整', goal=$('goal').value.trim()||'交換資訊並完成共同成果';
+ let a='',b='',teacher='';
+ const intro=`程度：${level}\n練習目標：${goal}\n已學詞彙：${vocab}\n已學語法：${grammar}\n\n請不要直接把自己的工作單給同伴看。透過詢問、回答與確認，取得完成任務所需的資訊。\n\n`;
+ if(type==='matrix'){
+  const rows=s.map((x,i)=>`${i+1}. ${x}`).join('\n');
+  a=intro+`【A 卷】\n請閱讀以下資料，向 B 詢問缺少的內容，完成完整紀錄。\n\n你掌握的資料：\n`+s.filter((x,i)=>i%2===0).map((x,i)=>`A${i+1}：${x}`).join('\n')+`\n\n請向同伴詢問：\n`+s.filter((x,i)=>i%2===1).map((x,i)=>`B${i+1} 的相關資訊：＿＿＿＿＿＿＿＿`).join('\n')+`\n\n完成成果：整理出完整資料表。\n`;
+  b=intro+`【B 卷】\n請閱讀以下資料，向 A 詢問缺少的內容，完成完整紀錄。\n\n你掌握的資料：\n`+s.filter((x,i)=>i%2===1).map((x,i)=>`B${i+1}：${x}`).join('\n')+`\n\n請向同伴詢問：\n`+s.filter((x,i)=>i%2===0).map((x,i)=>`A${i+1} 的相關資訊：＿＿＿＿＿＿＿＿`).join('\n')+`\n\n完成成果：整理出完整資料表。\n`;
+  teacher=`【教師母表／原始文本】\n${rows}\n\n【檢查】請將原文拆成「對象 × 欄位」資料表，再把每一列的必要欄位交錯分配。此初稿以句子分配作為起點，未必已形成真正矩陣；請改成明確欄位後再發下。`;
+ }else if(type==='jigsaw'){
+  a=intro+`【A 卷】\n你掌握部分事件資訊。請不要展示卡片，向 B 詢問缺少的事件，和同伴一起還原完整過程。\n\n你的事件卡：\n`+s.filter((x,i)=>i%2===0).map((x,i)=>`A 卡 ${i+1}：${x}`).join('\n')+`\n\n請記錄同伴提供的資訊：\n1. ＿＿＿＿＿＿＿＿＿＿＿＿\n2. ＿＿＿＿＿＿＿＿＿＿＿＿\n\n共同成果：依時間或因果關係整理事件順序，並寫出完整摘要。\n`;
+  b=intro+`【B 卷】\n你掌握部分事件資訊。請不要展示卡片，向 A 詢問缺少的事件，和同伴一起還原完整過程。\n\n你的事件卡：\n`+s.filter((x,i)=>i%2===1).map((x,i)=>`B 卡 ${i+1}：${x}`).join('\n')+`\n\n請記錄同伴提供的資訊：\n1. ＿＿＿＿＿＿＿＿＿＿＿＿\n2. ＿＿＿＿＿＿＿＿＿＿＿＿\n\n共同成果：依時間或因果關係整理事件順序，並寫出完整摘要。\n`;
+  teacher=`【教師核對文本】\n${s.map((x,i)=>`${i+1}. ${x}`).join('\n')}\n\n【檢查】確認事件切分保留主語、時間與指涉線索；若原文沒有明確順序，請勿自行添加。`;
+ }else if(type==='map'){
+  a=intro+`【A 卷】\n你掌握部分地點資訊。請向 B 詢問缺少的位置，完成共同地圖。\n\n你的位置資訊：\n`+s.filter((x,i)=>i%2===0).map((x,i)=>`A${i+1}：${x}`).join('\n')+`\n\n請記錄 B 提供的位置：\n＿＿＿＿＿＿＿＿＿＿＿＿\n＿＿＿＿＿＿＿＿＿＿＿＿\n\n共同成果：完成地點配置圖，並確認方向與地標。\n`;
+  b=intro+`【B 卷】\n你掌握部分地點資訊。請向 A 詢問缺少的位置，完成共同地圖。\n\n你的位置資訊：\n`+s.filter((x,i)=>i%2===1).map((x,i)=>`B${i+1}：${x}`).join('\n')+`\n\n請記錄 A 提供的位置：\n＿＿＿＿＿＿＿＿＿＿＿＿\n＿＿＿＿＿＿＿＿＿＿＿＿\n\n共同成果：完成地點配置圖，並確認方向與地標。\n`;
+  teacher=`【教師核對文本】\n${text}\n\n【檢查】目前初稿僅整理原文句子，並未自動建立空間座標。請教師繪製共同底圖、標示方向與地標，再把地名或路線資訊分配給 A／B。`;
+ }else{
+  a=intro+`【A 卷】\n你有一張角色卡。請先閱讀自己的條件，再詢問 B 的需求。請勿直接展示角色卡。\n\n你的角色資訊：\n${s.filter((x,i)=>i%2===0).map(x=>'• '+x).join('\n')}\n\n同伴的需求摘要：\n時間／經驗：＿＿＿＿＿＿＿＿\n其他條件：＿＿＿＿＿＿＿＿\n\n共同成果：整理雙方需求，提出符合條件的方案或摘要。\n`;
+  b=intro+`【B 卷】\n你有一張角色卡。請先閱讀自己的條件，再詢問 A 的需求。請勿直接展示角色卡。\n\n你的角色資訊：\n${s.filter((x,i)=>i%2===1).map(x=>'• '+x).join('\n')}\n\n同伴的需求摘要：\n時間／經驗：＿＿＿＿＿＿＿＿\n其他條件：＿＿＿＿＿＿＿＿\n\n共同成果：整理雙方需求，提出符合條件的方案或摘要。\n`;
+  teacher=`【教師核對文本】\n${text}\n\n【檢查】確認 A／B 各自持有對方未知、且完成任務必須使用的條件。若只有偏好不同、沒有私有資訊，活動較接近意見隙。`;
+ }
+ outputs={a,b,teacher};
+ $('outA').value=a;$('outB').value=b;$('outTeacher').value=teacher;
+ $('recommendation').textContent=`建議類型：${names[type]}。${type==='matrix'?'適合把人物或事物的屬性整理成表格。':type==='jigsaw'?'適合整合事件、時間與因果關係。':type==='map'?'適合處理位置、方向與路線資訊。':'適合交換人物的經驗、需求與限制。'} 注意：此為可編輯初稿，請依完整母表重新核對資訊隙。`;
+ $('empty').style.display='none';$('result').style.display='block';showTab('a');
+}
+function showTab(t){current=t;['a','b','teacher'].forEach(k=>{$('sheet'+(k==='a'?'A':k==='b'?'B':'Teacher')).style.display=k===t?'block':'none'});document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x.dataset.tab===t))}
+document.querySelectorAll('.tab').forEach(x=>x.addEventListener('click',()=>showTab(x.dataset.tab)));
+$('generate').onclick=generate;
+$('sample').onclick=()=>{$('lesson').value='星期六上午九點，小安到車站等朋友。朋友九點十分到。兩人先去書店買書，中午十二點一起吃午飯。下午，他們到公園散步。';$('type').value='auto';$('level').value='基礎級';$('goal').value='詢問時間並說明事件先後';};
+$('clear').onclick=()=>{$('lesson').value='';$('vocab').value='';$('grammar').value='';$('goal').value='';$('result').style.display='none';$('empty').style.display='block'};
+$('copy').onclick=async()=>{let id=current==='a'?'outA':current==='b'?'outB':'outTeacher';try{await navigator.clipboard.writeText($(id).value);alert('已複製目前內容。')}catch(e){$(id).select();document.execCommand('copy');alert('已複製目前內容。')}};
+$('download').onclick=()=>{const all=`資訊差工作單生成器\n\n${outputs.a}\n\n--------------------\n\n${outputs.b}\n\n--------------------\n\n${outputs.teacher}`;const blob=new Blob([all],{type:'text/plain;charset=utf-8'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='資訊差工作單_A_B_教師版.txt';a.click();URL.revokeObjectURL(a.href)};
+</script>
+</body></html>

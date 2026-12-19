@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>教材 × TBCL 詞彙分級資料庫</title>
+<style>
+:root{--navy:#17365f;--blue:#285b9d;--pale:#edf3fb;--bg:#f4f6f9;--line:#dbe2eb;--text:#243247;--muted:#65758b;--green:#e9f5ee;--yellow:#fff5df;--red:#fff0ef}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.65 system-ui,-apple-system,"Noto Sans TC",sans-serif}
+header{background:linear-gradient(120deg,#17365f,#3268a5);color:white;padding:26px 18px}header .wrap,main{max-width:1200px;margin:auto}h1{font-size:clamp(1.5rem,3vw,2.1rem);margin:0}header p{margin:5px 0 0;color:#e2ebf8}
+main{padding:20px 15px 45px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}.panel{background:white;border:1px solid var(--line);border-radius:13px;padding:18px;box-shadow:0 3px 14px #1b35520a;margin-bottom:16px}
+h2{font-size:1.12rem;margin:0 0 12px;color:#1f3d65}h3{font-size:1rem;margin:16px 0 8px}
+label{font-weight:650;display:block;margin:10px 0 5px}input,select,textarea{width:100%;font:inherit;border:1px solid #cbd5e1;border-radius:8px;padding:9px 10px;background:#fff;color:var(--text)}textarea{min-height:150px;resize:vertical}
+button{font:inherit;font-weight:650;border:0;border-radius:8px;padding:9px 13px;cursor:pointer;background:var(--blue);color:white}.soft{background:var(--pale);color:#214e87}.gray{background:#edf0f4;color:#3c4b60}.danger{background:#fff0ef;color:#a33d36}
+.actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.muted,.small{color:var(--muted);font-size:.88rem}.note{background:var(--pale);border-left:4px solid var(--blue);padding:10px 12px;border-radius:6px;font-size:.9rem;margin:10px 0}
+.status{padding:10px 12px;border-radius:8px;background:var(--yellow);margin-top:10px;font-size:.9rem}.status.ok{background:var(--green)}.status.bad{background:var(--red)}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:9px;margin:12px 0}.stat{border:1px solid var(--line);border-radius:9px;padding:10px;background:#fbfcfe}.stat strong{font-size:1.35rem;display:block;color:#204b82}.stat span{font-size:.82rem;color:var(--muted)}
+table{width:100%;border-collapse:collapse;font-size:.9rem}th,td{text-align:left;padding:8px;border-bottom:1px solid var(--line);vertical-align:top}th{background:#f3f6fa;color:#344a66;position:sticky;top:0}
+.scroll{max-height:390px;overflow:auto;border:1px solid var(--line);border-radius:8px}.pill{display:inline-block;border-radius:20px;background:#eaf1fb;padding:2px 8px;font-size:.8rem;white-space:nowrap}
+.tabs{display:flex;gap:7px;flex-wrap:wrap;margin:10px 0}.tab{background:#e9eef5;color:#344b68}.tab.active{background:var(--blue);color:#fff}
+.hidden{display:none!important}.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+footer{text-align:center;color:var(--muted);font-size:.82rem;padding:15px}
+@media(max-width:800px){.grid{grid-template-columns:1fr}.stats{grid-template-columns:repeat(2,1fr)}.two{grid-template-columns:1fr}}
+@media print{header,.no-print,footer{display:none!important}body{background:#fff}.panel{box-shadow:none;border:0}}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+<h1>教材 × TBCL 詞彙分級資料庫</h1>
+<p>匯入國教院詞表，分析教材詞彙、等級分布、詞彙覆蓋率與未收錄詞語。</p>
+</div></header>
+<main>
+<section class="panel">
+<h2>一、建立／更新詞彙資料庫</h2>
+<p class="small">本工具不預置或冒稱擁有完整官方詞表。請先從國教院官方下載 TBCL 華語文詞表 2026 修訂版，再匯入檔案。支援 CSV／TSV；亦支援 XLSX（需連線載入試算表解析程式）。資料儲存在目前瀏覽器的 IndexedDB。</p>
+<div class="note">官方下載：<a href="https://coct.naer.edu.tw/page.jsp?ID=41" target="_blank" rel="noopener">國教院文件下載專區</a>。下載「TBCL華語文詞表2026修訂版」XLSX，或先另存為 CSV。詞表 2026 修訂版共 13,290 詞，採三等七級架構。</div>
+<div class="two">
+<div><label for="dictFile">匯入官方詞表（CSV／TSV／XLSX）</label><input id="dictFile" type="file" accept=".csv,.tsv,.txt,.xlsx,.xls"></div>
+<div><label for="dictText">或直接貼上詞表資料（每行：詞語,等級,拼音）</label><textarea id="dictText" style="min-height:78px" placeholder="愛,基礎第1級,ài&#10;學校,基礎第2級,xuéxiào"></textarea></div>
+</div>
+<div class="actions"><button id="importBtn">匯入詞表</button><button class="soft" id="pasteBtn">匯入貼上的資料</button><button class="soft" id="exportDb">匯出資料庫 JSON</button><button class="gray" id="clearDb">清空本機資料庫</button></div>
+<div id="dbStatus" class="status">尚未載入詞表。請先匯入官方詞表，才能進行正式分級比對。</div>
+<div class="small" id="dbCount"></div>
+</section>
+
+<div class="grid">
+<section class="panel">
+<h2>二、教材分析</h2>
+<label for="book">教材名稱／系列</label><input id="book" placeholder="例如：學華語向前走">
+<div class="two">
+<div><label for="volume">冊別</label><input id="volume" placeholder="例如：第一冊"></div>
+<div><label for="lesson">課次</label><input id="lesson" placeholder="例如：第 1 課"></div>
+</div>
+<label for="target">指定目標等級</label>
+<select id="target">
+<option value="基礎第1級">基礎第1級</option><option value="基礎第2級">基礎第2級</option><option value="基礎第3級">基礎第3級</option><option value="進階第4級">進階第4級</option><option value="進階第5級">進階第5級</option><option value="高階第6級">高階第6級</option><option value="高階第7級">高階第7級</option>
+</select>
+<label for="text">教材課文</label><textarea id="text" placeholder="貼上教材課文；可一次貼上一課或多篇內容。"></textarea>
+<div class="actions"><button id="analyze">分析教材</button><button class="soft" id="saveRecord">儲存本次分析</button><button class="gray" id="clearText">清除教材</button></div>
+<div class="small">比對採詞表字串最長匹配法。詞彙切分可能受詞表收詞方式與中文分詞歧義影響，請人工複核。</div>
+</section>
+<section class="panel">
+<h2>三、分析摘要</h2>
+<div id="summary" class="muted">尚未分析教材。</div>
+<div id="stats" class="stats hidden"></div>
+<div id="levelTable" class="scroll hidden"></div>
+<div class="actions no-print"><button class="soft" id="exportCsv">下載詞彙明細 CSV</button><button class="soft" id="exportUnknown">下載未匹配詞語 CSV</button></div>
+</section>
+</div>
+
+<section class="panel">
+<h2>四、比對結果</h2>
+<div class="tabs no-print">
+<button class="tab active" data-view="matched">已匹配詞語</button><button class="tab" data-view="unknown">未匹配候選詞</button><button class="tab" data-view="history">分析紀錄</button><button class="tab" data-view="search">資料庫查詢</button>
+</div>
+<div id="matchedView"><div class="scroll" id="matchedTable"><p class="muted" style="padding:12px">分析後顯示詞語、等級、出現次數與拼音。</p></div></div>
+<div id="unknownView" class="hidden"><div class="note">未匹配不等於超綱。可能是專有名詞、固定語塊、詞表未收錄詞、分詞差異或輸入格式問題。</div><div class="scroll" id="unknownTable"></div></div>
+<div id="historyView" class="hidden"><div class="scroll" id="historyTable"></div></div>
+<div id="searchView" class="hidden">
+<label for="query">查詢詞語</label><input id="query" placeholder="輸入詞語或拼音關鍵字"><div class="actions"><button class="soft" id="searchBtn">查詢</button></div><div class="scroll" id="searchTable"></div>
+</div>
+</section>
+<section class="panel">
+<h2>五、資料判讀與限制</h2>
+<p>「教材詞彙等級」是根據詞表比對所得的參考結果，不等同於整篇教材的 CEFR 等級、學生實際能力或教材難度。教材難度還受到語法、句長、篇章結構、語用功能、詞義及詞頻等因素影響。</p>
+<p>同一詞形可能有不同詞性或義項；若官方檔案含情境、詞類、注音、拼音等欄位，匯入時應盡量保留。若詞表中的等級欄位格式不同，請檢查比對後的等級分布。</p>
+<p class="small">資料庫為單機瀏覽器版本：不會自動同步到其他電腦或瀏覽器。請定期匯出 JSON 備份。正式研究或教材出版時，請以國教院最新原始詞表及其授權說明為準。</p>
+</section>
+</main>
+<footer>教材 × TBCL 詞彙分級資料庫｜本機瀏覽器版</footer>
+<script>
+let db, dictionary=[], lastMatches=[], lastUnknown=[], lastText='', history=[];
+const DB_NAME='TBCL教材比對資料庫', STORE='words';
+const $=id=>document.getElementById(id);
+function openDB(){return new Promise((resolve,reject)=>{const req=indexedDB.open(DB_NAME,1);req.onupgradeneeded=()=>{const d=req.result;if(!d.objectStoreNames.contains(STORE))d.createObjectStore(STORE,{keyPath:'word'})};req.onsuccess=()=>{db=req.result;resolve(db)};req.onerror=()=>reject(req.error)})}
+function transaction(mode='readonly'){return db.transaction(STORE,mode).objectStore(STORE)}
+async function loadDb(){await openDB();return new Promise((resolve,reject)=>{const r=transaction().getAll();r.onsuccess=()=>{dictionary=r.result||[];dictionary.sort((a,b)=>b.word.length-a.word.length);$('dbCount').textContent=`目前資料庫：${dictionary.length.toLocaleString()} 筆詞語`;resolve()};r.onerror=()=>reject(r.error)})}
+function normalizeLevel(s){return String(s||'').replace(/\s+/g,'').replace(/[：:]/g,'').replace(/第([一二三四五六七])級/g,(m,n)=>'第'+({'一':1,'二':2,'三':3,'四':4,'五':5,'六':6,'七':7}[n])+'級')}
+function parseRows(text,delimiter){const lines=text.replace(/^\uFEFF/,'').split(/\r?\n/).filter(x=>x.trim());return lines.map(line=>{let a=[],cur='',q=false;for(let i=0;i<line.length;i++){let c=line[i];if(c==='"'){if(q&&line[i+1]==='"'){cur+='"';i++}else q=!q}else if(c===delimiter&&!q){a.push(cur);cur=''}else cur+=c}a.push(cur);return a})}
+function findCol(headers,patterns){return headers.findIndex(h=>patterns.some(p=>String(h).replace(/\s/g,'').includes(p)))}
+function rowsToWords(rows){
+ if(!rows.length)return [];
+ const headers=rows[0].map(x=>String(x).trim());
+ const wi=findCol(headers,['詞語','詞彙','詞目','word']), li=findCol(headers,['等級','級別','level']), pi=findCol(headers,['漢語拼音','拼音','pinyin']), zi=findCol(headers,['注音']), ci=findCol(headers,['情境']), fi=findCol(headers,['詞頻']);
+ const hasHeader=wi>=0&&li>=0, start=hasHeader?1:0, out=[];
+ for(let i=start;i<rows.length;i++){const r=rows[i];let word=String(r[hasHeader?wi:0]||'').trim();let level=String(r[hasHeader?li:1]||'').trim();if(!word||!level||word==='詞語')continue;
+ out.push({word,level:normalizeLevel(level),pinyin:hasHeader&&pi>=0?r[pi]||'':'',zhuyin:hasHeader&&zi>=0?r[zi]||'':'',scenario:hasHeader&&ci>=0?r[ci]||'':'',frequency:hasHeader&&fi>=0?r[fi]||'':''})}
+ return out;
+}
+async function importWords(words){if(!words.length)throw Error('沒有辨識到詞語與等級欄位，請確認檔案欄名或改用 CSV。');const store=transaction('readwrite');for(const w of words)store.put(w);await new Promise((res,rej)=>{store.transaction?.addEventListener?.('complete',res);store.transaction?.addEventListener?.('error',()=>rej(store.transaction.error))});await loadDb();$('dbStatus').className='status ok';$('dbStatus').textContent=`匯入完成：${words.length.toLocaleString()} 筆詞語已加入／更新。`;}
+async function importFile(file){let rows;if(/\.xlsx?$/i.test(file.name)){if(!window.XLSX)throw Error('XLSX 解析程式尚未載入。請確認網路連線，或將官方 XLSX 另存為 CSV 再匯入。');const data=await file.arrayBuffer(),wb=XLSX.read(data,{type:'array'});rows=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,defval:''});}else{const text=await file.text();const delim=file.name.endsWith('.tsv')?'\t':(text.split(/\r?\n/)[0].includes('\t')?'\t':',');rows=parseRows(text,delim)}await importWords(rowsToWords(rows))}
+function levelRank(level){const s=normalizeLevel(level);const m=s.match(/第(\d)級/);if(!m)return 99;const n=+m[1];return n}
+function analyze(){
+ const text=$('text').value.trim();if(!text){alert('請先貼上教材課文。');return}if(!dictionary.length){alert('請先匯入國教院詞表。');return}
+ lastText=text;const dict=dictionary.slice().sort((a,b)=>b.word.length-a.word.length);
+ const freq=new Map(),matchedChars=new Set(),unknownChars=[],unknownCandidates=new Map();
+ // Longest dictionary match scanning; punctuation/whitespace are skipped.
+ let i=0;while(i<text.length){const ch=text[i];if(/[\s，。！？；：、,.!?;:"'「」『』（）()\[\]【】《》〈〉…—\-0-9０-９]/.test(ch)){i++;continue}
+ let hit=null;for(const w of dict){if(w.word&&text.startsWith(w.word,i)){hit=w;break}}
+ if(hit){const old=freq.get(hit.word)||{...hit,count:0};old.count++;freq.set(hit.word,old);for(let j=i;j<i+hit.word.length;j++)matchedChars.add(j);i+=hit.word.length}
+ else{unknownChars.push({ch,index:i});i++}
+ }
+ // Build unknown runs and use Intl.Segmenter when available to propose candidates.
+ const runs=[];let run='';let prev=-2;for(const u of unknownChars){if(u.index===prev+1){run+=u.ch}else{if(run)runs.push(run);run=u.ch}prev=u.index}if(run)runs.push(run);
+ for(const r of runs){let parts=[r];if(Intl.Segmenter){try{parts=[...new Intl.Segmenter('zh-TW',{granularity:'word'}).segment(r)].map(x=>x.segment).filter(x=>/[\u3400-\u9fff]/.test(x))}catch(e){}}
+ for(const p of parts){if(p.length>1){const old=unknownCandidates.get(p)||{word:p,count:0};old.count++;unknownCandidates.set(p,old)}}
+ }
+ lastMatches=[...freq.values()].sort((a,b)=>levelRank(a.level)-levelRank(b.level)||b.count-a.count||a.word.localeCompare(b.word,'zh-Hant'));
+ lastUnknown=[...unknownCandidates.values()].sort((a,b)=>b.count-a.count||b.word.length-a.word.length);
+ renderResults(text);
+}
+function renderResults(text){
+ const totalChinese=[...text].filter(c=>/[\u3400-\u9fff]/.test(c)).length;
+ const covered=lastMatches.reduce((n,w)=>n+w.word.length*w.count,0);
+ const coverage=totalChinese?Math.min(100,covered/totalChinese*100):0;
+ const target=levelRank($('target').value);
+ const counts={};for(const w of lastMatches){const m=normalizeLevel(w.level).match(/第\d級/);const k=m?m[0]:'未辨識';counts[k]=(counts[k]||0)+w.count}
+ const over=lastMatches.filter(w=>levelRank(w.level)>target);
+ $('summary').innerHTML=`教材：${esc($('book').value||'未命名教材')}｜${esc($('volume').value)} ${esc($('lesson').value)}<br>目標等級：<b>${esc($('target').value)}</b>。高於目標級別的已匹配詞語：<b>${over.length}</b> 個詞目。`;
+ $('stats').classList.remove('hidden');$('stats').innerHTML=`<div class="stat"><strong>${lastMatches.length}</strong><span>已匹配詞目</span></div><div class="stat"><strong>${lastMatches.reduce((n,w)=>n+w.count,0)}</strong><span>匹配總次數</span></div><div class="stat"><strong>${coverage.toFixed(1)}%</strong><span>字元覆蓋估算</span></div><div class="stat"><strong>${over.length}</strong><span>高於目標級詞目</span></div>`;
+ $('levelTable').classList.remove('hidden');$('levelTable').innerHTML='<table><thead><tr><th>等級</th><th>出現次數</th></tr></thead><tbody>'+Object.entries(counts).sort((a,b)=>levelRank(a[0])-levelRank(b[0])).map(([k,v])=>`<tr><td>${esc(k)}</td><td>${v}</td></tr>`).join('')+'</tbody></table>';
+ $('matchedTable').innerHTML='<table><thead><tr><th>詞語</th><th>等級</th><th>出現次數</th><th>拼音</th><th>情境</th></tr></thead><tbody>'+lastMatches.map(w=>`<tr><td><b>${esc(w.word)}</b></td><td><span class="pill">${esc(w.level)}</span></td><td>${w.count}</td><td>${esc(w.pinyin||'—')}</td><td>${esc(w.scenario||'—')}</td></tr>`).join('')+'</tbody></table>';
+ $('unknownTable').innerHTML=lastUnknown.length?'<table><thead><tr><th>候選詞語</th><th>次數</th><th>處理建議</th></tr></thead><tbody>'+lastUnknown.map(w=>`<tr><td>${esc(w.word)}</td><td>${w.count}</td><td>人工確認是否為詞語、專有名詞或詞表未收錄項目</td></tr>`).join('')+'</tbody></table>':'<p class="muted" style="padding:10px">目前沒有產生多字未匹配候選詞。</p>';
+}
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function csvDownload(filename,rows){const csv='\uFEFF'+rows.map(r=>r.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\r\n');const blob=new Blob([csv],{type:'text/csv;charset=utf-8'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=filename;a.click();URL.revokeObjectURL(a.href)}
+function switchView(v){['matched','unknown','history','search'].forEach(k=>$(k+'View').classList.toggle('hidden',k!==v));document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('active',b.dataset.view===v))}
+document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>switchView(b.dataset.view));
+$('importBtn').onclick=async()=>{try{const f=$('dictFile').files[0];if(!f)throw Error('請先選擇詞表檔案。');await importFile(f)}catch(e){$('dbStatus').className='status bad';$('dbStatus').textContent=e.message}};
+$('pasteBtn').onclick=async()=>{try{const t=$('dictText').value.trim();if(!t)throw Error('請先貼上詞表資料。');await importWords(rowsToWords(parseRows(t,t.includes('\t')?'\t':',')))}catch(e){$('dbStatus').className='status bad';$('dbStatus').textContent=e.message}};
+$('analyze').onclick=analyze;
+$('clearText').onclick=()=>{$('text').value='';$('summary').textContent='尚未分析教材。';$('stats').classList.add('hidden');$('levelTable').classList.add('hidden');lastMatches=[];lastUnknown=[]};
+$('exportCsv').onclick=()=>{if(!lastMatches.length)return alert('請先分析教材。');csvDownload('教材_TBCL詞彙比對.csv',[['教材','冊別','課次','詞語','等級','次數','拼音','注音','情境'],...lastMatches.map(w=>[$('book').value,$('volume').value,$('lesson').value,w.word,w.level,w.count,w.pinyin,w.zhuyin,w.scenario])])};
+$('exportUnknown').onclick=()=>{if(!lastUnknown.length)return alert('目前沒有未匹配候選詞。');csvDownload('教材_未匹配候選詞.csv',[['候選詞語','次數'],...lastUnknown.map(w=>[w.word,w.count])])};
+$('saveRecord').onclick=()=>{if(!lastText)return alert('請先分析教材。');history.push({book:$('book').value,volume:$('volume').value,lesson:$('lesson').value,target:$('target').value,matched:lastMatches.length,total:lastMatches.reduce((n,w)=>n+w.count,0),date:new Date().toLocaleString()});$('historyTable').innerHTML='<table><thead><tr><th>日期</th><th>教材</th><th>冊／課</th><th>匹配詞目</th><th>匹配次數</th><th>目標級</th></tr></thead><tbody>'+history.map(h=>`<tr><td>${esc(h.date)}</td><td>${esc(h.book)}</td><td>${esc(h.volume)} ${esc(h.lesson)}</td><td>${h.matched}</td><td>${h.total}</td><td>${esc(h.target)}</td></tr>`).join('')+'</tbody></table>';alert('已將紀錄暫存於本次頁面。若要長期保存，請匯出資料庫 JSON。')};
+$('searchBtn').onclick=()=>{const q=$('query').value.trim();const found=dictionary.filter(w=>w.word.includes(q)||String(w.pinyin).toLowerCase().includes(q.toLowerCase())).slice(0,300);$('searchTable').innerHTML='<table><thead><tr><th>詞語</th><th>等級</th><th>拼音</th><th>注音</th><th>情境</th></tr></thead><tbody>'+found.map(w=>`<tr><td>${esc(w.word)}</td><td>${esc(w.level)}</td><td>${esc(w.pinyin)}</td><td>${esc(w.zhuyin)}</td><td>${esc(w.scenario)}</td></tr>`).join('')+'</tbody></table>'};
+$('exportDb').onclick=()=>{const blob=new Blob([JSON.stringify(dictionary,null,2)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='TBCL詞彙資料庫備份.json';a.click();URL.revokeObjectURL(a.href)};
+$('clearDb').onclick=async()=>{if(!confirm('確定清空此瀏覽器中的詞彙資料庫？建議先匯出 JSON 備份。'))return;const s=transaction('readwrite');s.clear();await loadDb();$('dbStatus').className='status';$('dbStatus').textContent='本機資料庫已清空。'};
+openDB().then(loadDb).catch(e=>{$('dbStatus').textContent='無法啟動本機資料庫：'+e.message});
+</script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+</body></html>

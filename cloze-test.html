@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>克漏字生成器 (終極修正版)</title>
+    <!-- 引入 Tailwind CSS 美化 -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body { font-family: "Microsoft JhengHei", sans-serif; background-color: #f3f4f6; } /* 灰色背景 */
+        /* 卡片與標題樣式 - 紫色系代表克漏字 */
+        .card { background: white; border-radius: 12px; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1); border: 1px solid #d8b4fe; }
+        .section-title { font-weight: bold; color: #6b21a8; margin-bottom: 0.5rem; display: block; font-size: 0.95rem; }
+        
+        .input-field { width: 100%; padding: 0.75rem; border: 1px solid #cbd5e1; border-radius: 0.5rem; background-color: #f8fafc; }
+        .input-field:focus { outline: none; border-color: #a855f7; ring: 2px; }
+
+        /* 按鈕樣式 */
+        .btn-primary { 
+            background-color: #7e22ce; color: white; font-weight: bold; 
+            padding: 15px; border-radius: 8px; width: 100%; 
+            cursor: pointer; text-align: center; font-size: 1.1rem;
+            transition: background 0.2s; border: none;
+        }
+        .btn-primary:hover { background-color: #581c87; }
+        
+        .btn-secondary { 
+            background-color: #475569; color: white; font-weight: bold; 
+            padding: 10px; border-radius: 8px; width: 100%; 
+            margin-top: 1rem; cursor: pointer; border: none;
+        }
+        .btn-secondary:hover { background-color: #334155; }
+    </style>
+</head>
+<body class="p-6 min-h-screen flex flex-col items-center">
+
+<div class="max-w-5xl w-full">
+    <div class="text-center mb-8">
+        <h1 class="text-3xl font-bold text-purple-900">🎯 高誘答克漏字生成器</h1>
+        <p class="text-purple-600 mt-2">專注於生成「選項互斥」且「具誘答力」的段落填空</p>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+        <!-- 左側：輸入區 -->
+        <div class="card p-6">
+            <h2 class="text-xl font-bold mb-4 text-purple-800 border-b pb-2">1. 設定參數</h2>
+            
+            <div class="grid grid-cols-2 gap-4 mb-4">
+                <div>
+                    <label class="section-title">目標等級</label>
+                    <select id="cloze_level" class="input-field">
+                        <option value="TOCFL Band A (基礎級)">TOCFL Band A (基礎級)</option>
+                        <option value="TOCFL Band B (進階級)">TOCFL Band B (進階級)</option>
+                        <option value="TOCFL Band C (精通級)">TOCFL Band C (精通級)</option>
+                        <option value="HSK 3-4級">HSK 3-4級</option>
+                        <option value="HSK 5-6級">HSK 5-6級</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="section-title">挖空數量</label>
+                    <input type="number" id="cloze_count" value="5" min="3" max="10" class="input-field">
+                </div>
+            </div>
+
+            <div class="mb-4">
+                <label class="section-title">出題策略 (Strategy)</label>
+                <select id="cloze_strategy" class="input-field">
+                    <option value="近義詞辨析 (Synonyms)">近義詞辨析 (考細微語意差別)</option>
+                    <option value="固定搭配 (Collocations)">固定搭配 (考習慣用語)</option>
+                    <option value="邏輯關聯 (Logic)">邏輯關聯 (考前後文因果)</option>
+                    <option value="綜合測驗 (Mixed)">綜合測驗 (混合以上)</option>
+                </select>
+            </div>
+
+            <div class="mb-4">
+                <label class="section-title">教學文本或關鍵詞</label>
+                <textarea id="cloze_content" rows="8" class="input-field" placeholder="請在此貼上課文段落，或輸入關鍵詞彙..."></textarea>
+            </div>
+
+            <!-- 綁定 ID: genBtn_cloze -->
+            <button id="genBtn_cloze" class="btn-primary">
+                🚀 生成克漏字 Prompt
+            </button>
+        </div>
+
+        <!-- 右側：輸出區 -->
+        <div class="card p-6 bg-slate-800 border-slate-700 text-white flex flex-col">
+            <h2 class="text-xl font-bold mb-4 border-b border-slate-600 pb-2">2. 生成結果</h2>
+            <textarea id="cloze_output" class="w-full flex-grow p-4 bg-slate-900 text-green-400 font-mono text-sm border border-slate-700 rounded resize-none focus:outline-none mb-2" readonly placeholder="點擊左側按鈕後，結果會出現在這裡..."></textarea>
+            <button id="copyBtn_cloze" class="btn-secondary">
+                📋 複製結果
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- 腳本區：使用 addEventListener 與 try-catch 確保穩定性 -->
+<script>
+    // 綁定生成按鈕
+    document.getElementById('genBtn_cloze').addEventListener('click', function() {
+        runClozeGenerator();
+    });
+
+    // 綁定複製按鈕
+    document.getElementById('copyBtn_cloze').addEventListener('click', function() {
+        copyClozeText();
+    });
+
+    function runClozeGenerator() {
+        try {
+            // 1. 獲取輸入值 (使用獨特的 ID 名稱)
+            var level = document.getElementById('cloze_level').value;
+            var count = document.getElementById('cloze_count').value;
+            var strategy = document.getElementById('cloze_strategy').value;
+            var content = document.getElementById('cloze_content').value;
+
+            // 2. 檢查輸入
+            if (!content || content.trim() === "") {
+                alert("⚠️ 錯誤：請輸入「文本」或「關鍵詞」！");
+                return;
+            }
+
+            // 3. 構建 Prompt (包含您要求的高誘答與無模糊邊界邏輯)
+            var promptText = `# Role
+你是一位資深的華語測驗出題專家，專精於詞彙語意學與試題分析。
+
+# Task
+請針對下列【文本/詞彙】，設計 ${count} 題克漏字測驗 (Cloze Test)。
+- 目標程度：${level}
+- 核心策略：${strategy}
+
+# Input Data
+"""
+${content}
+"""
+
+# Critical Rules: Option Design (選項設計核心規則)
+為了確保試題具有「誘答性」且「無爭議」，請嚴格執行以下步驟：
+
+1. **誘答性 (Plausibility)**：
+   - 錯誤選項（Distractors）必須與正確答案在「語意範疇」或「詞性」上高度相似，讓學生乍看之下覺得都是對的。
+   - 建議使用常見的學生偏誤 (Learner Errors) 或近義詞。
+
+2. **互斥性與唯一性 (Mutually Exclusive)**：
+   - 這是最重要的規則：**絕對不能出現兩個選項都講得通的情況。**
+   - 區分標準必須建立在以下硬性條件上：
+     a. **固定搭配**：(例如：雖然意思相近，但習慣用法不對)
+     b. **語法限制**：(例如：詞性或及物/不及物錯誤)
+     c. **上下文邏輯**：(例如：放入文中會導致前後文矛盾)
+
+3. **選項形式**：
+   - 選項長度一致，詞性相同。
+   - 嚴禁「以上皆是/非」。
+   - 每個選項 **15 字以內**。
+
+# Self-Correction Step (自我檢核)
+在生成每一題前，請模擬考生思考：
+"如果我選了 B 選項，有沒有任何一種解釋能讓它是對的？"
+-> 如果有，請立刻修改 B 選項，直到它在語境中變得完全不合理為止。
+
+# Output Format
+
+## 1. 完整文本 (挖空處用 (1), (2)... 表示)
+[在此生成文章]
+
+## 2. 試題區
+**第 (X) 題**
+- 選項：(A)... (B)... (C)... (D)...
+- 正確答案：[...]
+- **關鍵解析**：
+  - 正確原因：[說明搭配或語意]
+  - **排除理由**：請明確指出誘答選項為何錯誤（例如：B選項雖意思相近，但通常不與XX搭配）。
+
+---
+請開始出題：`;
+
+            // 4. 輸出
+            document.getElementById('cloze_output').value = promptText;
+
+        } catch (error) {
+            alert("程式執行錯誤：" + error.message);
+            console.error(error);
+        }
+    }
+
+    function copyClozeText() {
+        var output = document.getElementById('cloze_output');
+        if (!output.value) {
+            alert("請先生成內容！");
+            return;
+        }
+        output.select();
+        document.execCommand('copy');
+        alert("✅ Prompt 已複製！");
+    }
+</script>
+
+</body>
+</html>
+    <!DOCTYPE html>
+    <html lang="zh-TW">
+    <head>

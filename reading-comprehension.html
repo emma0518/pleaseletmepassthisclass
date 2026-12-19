@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+        <html lang="zh-TW">
+        <head>
+            <meta charset="UTF-8">
+            <meta name="viewport" content="width=device-width, initial-scale=1.0">
+            <title>標準閱讀理解生成器 (終極修正版)</title>
+            <!-- 引入 Tailwind CSS 進行美化 -->
+            <script src="https://cdn.tailwindcss.com"></script>
+            <style>
+                body { font-family: "Microsoft JhengHei", sans-serif; background-color: #fff7ed; }
+                .card { background: white; border-radius: 12px; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1); border: 1px solid #fed7aa; }
+                .section-title { font-weight: bold; color: #c2410c; margin-bottom: 0.5rem; display: block; font-size: 0.95rem; }
+                .input-field { width: 100%; padding: 0.75rem; border: 1px solid #cbd5e1; border-radius: 0.5rem; background-color: #f8fafc; }
+                .input-field:focus { outline: none; border-color: #f97316; ring: 2px; }
+                /* 按鈕樣式 */
+                .btn-primary { 
+                    background-color: #ea580c; color: white; font-weight: bold; 
+                    padding: 15px; border-radius: 8px; width: 100%; 
+                    cursor: pointer; text-align: center; font-size: 1.1rem;
+                    transition: background 0.2s; border: none;
+                }
+                .btn-primary:hover { background-color: #c2410c; }
+                .btn-secondary { 
+                    background-color: #475569; color: white; font-weight: bold; 
+                    padding: 10px; border-radius: 8px; width: 100%; 
+                    margin-top: 1rem; cursor: pointer; border: none;
+                }
+                .btn-secondary:hover { background-color: #334155; }
+            </style>
+        </head>
+        <body class="p-6 min-h-screen flex flex-col items-center">
+        
+        <div class="max-w-5xl w-full">
+            <div class="text-center mb-8">
+                <h1 class="text-3xl font-bold text-orange-800">📙 標準閱讀理解生成器</h1>
+                <p class="text-orange-600 mt-2">適用於基礎程度 (Band A / Novice)</p>
+            </div>
+        
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                <!-- 左側：輸入區 -->
+                <div class="card p-6">
+                    <h2 class="text-xl font-bold mb-4 text-orange-800 border-b pb-2">1. 設定參數</h2>
+                    
+                    <div class="grid grid-cols-2 gap-4 mb-4">
+                        <div>
+                            <label class="section-title">學生程度</label>
+                            <select id="level_input" class="input-field">
+                                <option value="TOCFL Band A (基礎級)">TOCFL Band A (基礎級)</option>
+                                <option value="TOCFL Novice (準備級)">TOCFL Novice (準備級)</option>
+                                <option value="HSK 1-2級">HSK 1-2級</option>
+                                <option value="HSK 3級">HSK 3級</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="section-title">題目數量</label>
+                            <input type="number" id="count_input" value="3" min="1" max="10" class="input-field">
+                        </div>
+                    </div>
+        
+                    <div class="mb-4">
+                        <label class="section-title">測驗重點</label>
+                        <select id="focus_input" class="input-field">
+                            <option value="綜合測驗 (Mixed)">綜合測驗 (Mixed)</option>
+                            <option value="提取細節 (Retrieving Details)">提取細節 (找人/事/時/地)</option>
+                            <option value="主旨大意 (Main Idea)">主旨大意 (文章重點)</option>
+                            <option value="簡單推論 (Simple Inference)">簡單推論 (因果/情緒)</option>
+                            <option value="詞義猜測 (Vocabulary)">詞義猜測 (猜生詞意思)</option>
+                        </select>
+                    </div>
+        
+                    <div class="mb-4">
+                        <label class="section-title">閱讀文本 (請貼上文章)</label>
+                        <textarea id="content_input" rows="8" class="input-field" placeholder="請在此貼上文章內容..."></textarea>
+                    </div>
+        
+                    <!-- 這裡使用了 id="genBtn" 來綁定事件 -->
+                    <button id="genBtn" class="btn-primary">
+                        🚀 開始生成 Prompt
+                    </button>
+                </div>
+        
+                <!-- 右側：輸出區 -->
+                <div class="card p-6 bg-slate-800 border-slate-700 text-white flex flex-col">
+                    <h2 class="text-xl font-bold mb-4 border-b border-slate-600 pb-2">2. 生成結果</h2>
+                    <textarea id="output_area" class="w-full flex-grow p-4 bg-slate-900 text-orange-300 font-mono text-sm border border-slate-700 rounded resize-none focus:outline-none mb-2" readonly placeholder="點擊左側按鈕後，結果會出現在這裡..."></textarea>
+                    <button id="copyBtn" class="btn-secondary">
+                        📋 複製結果
+                    </button>
+                </div>
+            </div>
+        </div>
+        
+        <!-- 腳本區：放在 body 結束前，確保 HTML 元素都已經載入 -->
+        <script>
+            // 綁定按鈕事件
+            document.getElementById('genBtn').addEventListener('click', function() {
+                runGenerator();
+            });
+        
+            document.getElementById('copyBtn').addEventListener('click', function() {
+                copyText();
+            });
+        
+            function runGenerator() {
+                try {
+                    // 1. 獲取輸入值 (使用 _input 後綴的 ID 以免混淆)
+                    var level = document.getElementById('level_input').value;
+                    var count = document.getElementById('count_input').value;
+                    var focus = document.getElementById('focus_input').value;
+                    var content = document.getElementById('content_input').value;
+        
+                    // 2. 檢查是否有內容
+                    if (!content || content.trim() === "") {
+                        alert("⚠️ 錯誤：請在「閱讀文本」欄位貼上文章！");
+                        return;
+                    }
+        
+                    // 3. 組合 Prompt (使用 Template Literals)
+                    var promptText = `# Role
+        你是一位專業且親切的華語教師，專注於基礎階段的閱讀理解教學。
+        
+        # Task
+        請根據下列【閱讀文本】，為 ${level} 程度的學生設計 ${count} 題「標準難度」的單選題。
+        **本次測驗重點：${focus}**
+        
+        # Input Text
+        """
+        ${content}
+        """
+        
+        # Design Principles (出題原則)
+        
+        1. **題目設計 (Questions) - 依據測驗重點**：
+           - 若為「提取細節」：請針對文中明確提到的人、事、時、地、物提問。
+           - 若為「主旨大意」：請詢問這篇文章主要在說什麼，或最適合的標題。
+           - 若為「簡單推論」：請詢問文中未明說但顯而易見的因果或情緒。
+           - **共同原則**：題幹敘述力求簡單明瞭，必須使用正面敘述。
+        
+        2. **選項設計 (Options)**：
+           - **直觀明確**：正確答案應無爭議。
+           - **誘答設計**：錯誤選項應為「明顯的資訊錯誤」或「文中未提及」，避免複雜邏輯陷阱。
+           - **格式規範**：
+             - 四個選項結構相似 (詞性、長度)。
+             - 嚴格限制每個選項 **15 個字以內**。
+             - 禁止使用「以上皆是/非」。
+        
+        3. **內容規範**：
+           - 不涉及任何敏感或爭議話題。
+        
+        # Output Format
+        
+        ## 題目區
+        **Q1. [題目]**
+        (A) [選項]
+        (B) [選項]
+        (C) [選項]
+        (D) [選項]
+        
+        *   **答案**：[...]
+        *   **解析**：說明正確答案依據，並指出錯誤選項為何不正確（如：文中未提及）。
+        
+        (請依此類推生成 ${count} 題)
+        
+        ---
+        請開始出題：`;
+        
+                    // 4. 輸出結果
+                    document.getElementById('output_area').value = promptText;
+                    
+                    // 5. 提示成功 (非必要，但為了確認有反應)
+                    // alert("生成成功！"); 
+        
+                } catch (error) {
+                    alert("程式發生錯誤：" + error.message);
+                    console.error(error);
+                }
+            }
+        
+            function copyText() {
+                var output = document.getElementById('output_area');
+                if (!output.value) {
+                    alert("請先生成內容！");
+                    return;
+                }
+                output.select();
+                document.execCommand('copy');
+                alert("✅ 已複製到剪貼簿！");
+            }
+        </script>
+        
+        </body>
+        </html>

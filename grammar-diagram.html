@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>語法點示意圖生成器</title>
+<style>
+:root{--bg:#faf8f4;--card:#fff;--tx:#26231f;--mut:#6f6a62;--bd:#e4ded3;--ac:#c2410c;--c1:#dbeafe;--c2:#fde68a;--c3:#bbf7d0;--c4:#fbcfe8;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#1c1a17;--card:#26231f;--tx:#f1ede6;--mut:#a39d92;--bd:#3a362f;--ac:#fb923c;--c1:#1e3a5f;--c2:#6b5410;--c3:#14532d;--c4:#6b1d4a}}
+:root[data-theme="dark"]{--bg:#1c1a17;--card:#26231f;--tx:#f1ede6;--mut:#a39d92;--bd:#3a362f;--ac:#fb923c;--c1:#1e3a5f;--c2:#6b5410;--c3:#14532d;--c4:#6b1d4a}
+*{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.65 "Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif}
+main{max-width:760px;margin:0 auto;padding:20px 16px 48px}
+h1{font-size:1.4rem;margin:0 0 4px}p.sub{margin:0 0 16px;color:var(--mut);font-size:.9rem}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:16px;margin-bottom:14px}
+label{display:block;font-weight:600;font-size:.88rem;margin:10px 0 4px}
+input,textarea,select{width:100%;font:inherit;color:var(--tx);background:var(--bg);border:1px solid var(--bd);border-radius:10px;padding:9px 11px}
+textarea{min-height:96px;resize:vertical}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+button{font:inherit;cursor:pointer;border-radius:10px;border:1px solid var(--bd);background:var(--card);color:var(--tx);padding:8px 12px}
+button.go{background:var(--ac);color:#fff;border-color:var(--ac);width:100%;margin-top:14px;padding:11px;font-weight:700}
+.presets{display:flex;flex-wrap:wrap;gap:6px}.presets button{font-size:.84rem;padding:5px 10px;border-radius:99px}
+.note{font-size:.8rem;color:var(--mut);margin:6px 0 0}
+.chips{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:8px 0}
+.chip{padding:4px 12px;border-radius:8px;font-weight:700}.plus{color:var(--mut)}
+.badge{display:inline-block;background:var(--ac);color:#fff;border-radius:99px;padding:2px 10px;font-size:.78rem;margin-right:6px}
+.pbox{position:relative;background:var(--bg);border:1px solid var(--bd);border-radius:10px;padding:10px 12px;margin:6px 0 12px;white-space:pre-wrap;font-size:.88rem}
+.pbox button{position:absolute;top:6px;right:6px;font-size:.75rem;padding:3px 8px}
+.pbox{padding-top:34px}
+h3{font-size:1rem;margin:14px 0 2px}h4{font-size:.88rem;margin:8px 0 0;color:var(--mut)}
+#out{display:none}
+</style>
+</head>
+<body>
+<main>
+<h1>語法點示意圖生成器</h1>
+<p class="sub">輸入語法點與例句 → 判斷適合的視覺呈現方式 → 產生圖片／影片生成提示詞</p>
+
+<div class="card">
+<label>候選語法點（點選帶入範例；請對照《當代中文課程》第二冊 1–5 課實際語法點後自行修改）</label>
+<div class="presets" id="presets"></div>
+<label for="g">語法點</label>
+<input id="g" placeholder="例：越來越…">
+<label for="s">例句（一行一句）</label>
+<textarea id="s" placeholder="天氣越來越冷了。&#10;他的中文越來越好。"></textarea>
+<div class="row">
+<div><label for="style">畫面風格</label><select id="style"><option>扁平向量教學插畫</option><option>手繪水彩插畫</option><option>簡約漫畫線稿</option><option>3D 黏土風</option></select></div>
+<div><label for="ratio">比例</label><select id="ratio"><option>16:9</option><option>4:3</option><option>1:1</option><option>9:16</option></select></div>
+<div><label for="level">學習者程度</label><select id="level"><option>初級 A2</option><option>初中級 B1</option><option>入門 A1</option></select></div>
+<div><label for="txt">畫面文字</label><select id="txt"><option value="0">不放文字（建議，後製加字）</option><option value="1">放繁體中文標籤</option></select></div>
+</div>
+<button class="go" id="go">分析並產生提示詞</button>
+</div>
+
+<div id="out"></div>
+</main>
+<script>
+var PRE=[
+["越來越…","天氣越來越冷了。\n他的中文越來越好。"],
+["一邊…一邊…","我一邊吃早餐，一邊看新聞。"],
+["比","弟弟比哥哥高。\n今天比昨天熱。"],
+["先…再…","我先洗手，再吃飯。"],
+["因為…所以…","因為下雨，所以我們不去公園了。"],
+["不但…而且…","這家餐廳不但便宜，而且很好吃。"],
+["除了…以外，都…","除了小明以外，大家都來了。"],
+["連…都…","他連早餐都沒吃就去上課了。"],
+["把字句","我把書放在桌子上。"],
+["得（程度補語）","她唱歌唱得很好。"]
+];
+var T=[
+{id:"time",n:"時間軸／流程圖",kw:["先","再","然後","以後","以前","一…就","一就","接著","最後","之後","後來"],lay:"由左至右的時間軸或步驟流程圖，以編號與箭頭標示先後順序，每個步驟一格",focus:"清楚呈現動作發生的先後順序",shots:["第1鏡：畫面左側出現第一個動作（{S}的前半）","第2鏡：箭頭滑動，轉場到第二個動作","第3鏡：兩個步驟並排，顏色對應語法結構","第4鏡：停格，完整情境"]},
+{id:"cmp",n:"左右對比圖／天平",kw:["比","跟","一樣","更","最","沒有","像","不如"],lay:"左右兩個主體並排對比，中間用符號（>、=）或天平呈現差異，差異處以高亮標示",focus:"讓兩個比較對象與差異一眼可見",shots:["第1鏡：左側主體入鏡","第2鏡：右側主體入鏡，並排站好","第3鏡：差異處放大並高亮（對應{S}）","第4鏡：天平或符號落定"]},
+{id:"chg",n:"變化曲線／漸變序列",kw:["越來越","越…越","漸漸","慢慢","變","了","愈來愈","更加"],lay:"同一主體的三到四格漸變序列，搭配逐步上升或下降的曲線／溫度計／進度條",focus:"呈現隨時間逐漸增強或減弱的變化",shots:["第1鏡：起始狀態","第2鏡：狀態逐步改變，曲線上升","第3鏡：程度明顯加強","第4鏡：終點，對應{S}"]},
+{id:"par",n:"雙軌並行圖",kw:["一邊","同時","一面","邊…邊","邊"],lay:"上下兩條平行軌道，同一個人物同時做兩件事，兩條軌道以不同顏色標示並以垂直線對齊同一時間",focus:"表現兩個動作在同一段時間內同時進行",shots:["第1鏡：人物開始動作A","第2鏡：畫面分成上下兩軌，動作B加入","第3鏡：兩軌同步進行（對應{S}）","第4鏡：定格並高亮同時段"]},
+{id:"cause",n:"因果／條件分支圖",kw:["因為","所以","如果","就","要是","雖然","但是","可是","不但","而且","只要","只有","才","不管","既然"],lay:"以箭頭連接的因果鏈：左邊為原因（或條件），右邊為結果；轉折、遞進則用分岔或階梯表示",focus:"讓原因與結果、條件與結論的邏輯關係一目了然",shots:["第1鏡：原因事件發生","第2鏡：箭頭連接，帶出結果","第3鏡：以顏色對應語法結構（對應{S}）","第4鏡：整體因果鏈定格"]},
+{id:"set",n:"集合圈（維恩圖）／範圍圖",kw:["除了","以外","連","都","也","包括","只","所有","全","每"],lay:"以圓圈或隊伍表示全體範圍，被排除或被強調的個體以不同顏色標出並放在圈外或圈中央聚焦",focus:"表現包含、排除或強調的範圍",shots:["第1鏡：一群人物排成一組","第2鏡：特定個體被圈出（對應{S}）","第3鏡：其餘成員同色，特例以顏色區隔","第4鏡：定格並加上範圍框"]},
+{id:"act",n:"動作—對象—結果三格漫畫",kw:["把","被","讓","叫","給","使","放","拿","處置"],lay:"三格分鏡：誰（施事者）→ 對什麼（受事者／物件）→ 結果狀態，結果格用強調色框出",focus:"清楚看到動作施加的對象與最後的結果狀態",shots:["第1鏡：施事者拿起物件","第2鏡：動作進行中，特寫物件","第3鏡：結果狀態呈現（對應{S}）","第4鏡：結果特寫並高亮"]},
+{id:"deg",n:"程度量表圖",kw:["得","很","非常","太","有點","極了","程度","V得"],lay:"人物做動作時，旁邊搭配程度量表／溫度計／星等，指針指向對應程度",focus:"呈現動作完成的程度或評價",shots:["第1鏡：人物做出動作","第2鏡：量表出現","第3鏡：指針升到對應程度（對應{S}）","第4鏡：定格表情與量表"]},
+{id:"space",n:"空間位置／方向示意圖",kw:["來","去","進","出","上","下","在","往","向","從","到","旁邊","起來","下來","過來","過去"],lay:"俯視或側視的簡單場景，以箭頭標示移動方向與位置關係，說話者位置以固定標記表示",focus:"表現位置、方向與說話者視角",shots:["第1鏡：場景全景，標出說話者位置","第2鏡：主體開始移動，箭頭指示","第3鏡：到達位置（對應{S}）","第4鏡：鏡頭拉遠定格"]},
+{id:"sit",n:"情境對話漫畫",kw:[],lay:"兩到三格生活情境漫畫，人物與場景貼近日常，並以對話框標示關鍵句型位置",focus:"在真實情境中呈現句型的使用時機",shots:["第1鏡：交代場景與人物","第2鏡：人物對話（對應{S}）","第3鏡：反應特寫","第4鏡：結尾定格"]}
+];
+var COL=["--c1","--c2","--c3","--c4"];
+function $(i){return document.getElementById(i)}
+function esc(s){return s.replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+(function(){var p=$("presets");PRE.forEach(function(x){var b=document.createElement("button");b.textContent=x[0];b.onclick=function(){$("g").value=x[0];$("s").value=x[1]};p.appendChild(b)})})();
+function score(g,sents){
+ return T.map(function(t){var sc=0;t.kw.forEach(function(k){
+  if(k.indexOf("…")>-1){var parts=k.split("…");var ok=parts.every(function(q){return g.indexOf(q)>-1});if(ok)sc+=4;
+   else if(sents.some(function(s){return parts.every(function(q){return s.indexOf(q)>-1})}))sc+=1.5;return}
+  if(g.indexOf(k)>-1)sc+=3;
+  sents.forEach(function(s){if(k.length>1&&s.indexOf(k)>-1)sc+=1})
+ });return{t:t,s:sc}}).sort(function(a,b){return b.s-a.s});
+}
+function reason(t,g){return "「"+g+"」的核心是"+t.focus.replace(/^(清楚|讓|表現|呈現|在真實)/,"")+"，因此以「"+t.n+"」最能把語法的語意關係變成視覺關係："+t.lay+"。"}
+function imgZh(t,g,s,o,slots){
+ var tx=o.txt==="1"?"畫面中只能出現下列正確的繁體中文標籤："+slots.join("、")+"；不得出現其他文字或亂碼。":"畫面中不要出現任何文字、數字或標誌，語法標籤之後另行後製加上。";
+ return "請生成一張華語教學用語法示意圖（比例 "+o.ratio+"，"+o.style+"）。\n語法點：「"+g+"」。\n情境內容取自例句：「"+s+"」。\n視覺形式："+t.lay+"。\n畫面重點："+t.focus+"。\n用不同顏色區分語法結構的各個部分"+(slots.length?"（"+slots.join("／")+"）":"")+"，構圖簡潔、主體置中、背景乾淨留白，人物表情清楚，適合"+o.level+"華語學習者，色彩明亮、對比足夠。\n"+tx;
+}
+function imgEn(t,g,s,o,slots){
+ return "Create a clean educational diagram for learners of Mandarin Chinese ("+o.ratio+", "+o.style+"). Grammar point: \""+g+"\". Scene based on the example sentence: \""+s+"\" (translate the meaning into the visual; do not render the sentence). Format: "+t.lay+" Goal: "+t.focus+". Use distinct colors for each structural part"+(slots.length?" ("+slots.length+" parts)":"")+". Simple composition, centered subject, uncluttered background, clear expressions, suitable for "+o.level+" learners. "+(o.txt==="1"?"Only render these Traditional Chinese labels exactly: "+slots.join(", ")+".":"No text, letters, numbers or logos anywhere in the image.");
+}
+function vid(t,g,s,o){
+ var sh=t.shots.map(function(x){return x.replace("{S}","「"+s+"」")}).join("\n");
+ return "請生成一段約 8 秒的華語教學動畫短片（比例 "+o.ratio+"，"+o.style+"，固定機位、動作簡單、節奏緩慢）。\n語法點：「"+g+"」；例句：「"+s+"」。\n視覺形式："+t.lay+"。\n分鏡：\n"+sh+"\n要求：角色與場景在所有鏡頭中保持一致；用顏色變化或高亮對應語法結構；無對白、無字幕、無畫面文字（語法標籤與旁白後製加入）；適合"+o.level+"學習者。";
+}
+function box(id,txt){return '<div class="pbox" id="'+id+'"><button data-c="'+id+'">複製</button>'+esc(txt)+'</div>'}
+$("go").onclick=function(){
+ var g=$("g").value.trim(),sents=$("s").value.split("\n").map(function(x){return x.trim()}).filter(Boolean);
+ if(!g||!sents.length){alert("請先輸入語法點與至少一句例句");return}
+ var o={style:$("style").value,ratio:$("ratio").value,level:$("level").value,txt:$("txt").value};
+ var r=score(g,sents),top=r[0],t=top.t,t2=(r[1].s>0&&r[1].s>=top.s*0.6)?r[1].t:null;
+ if(top.s===0)t=T[T.length-1];
+ var slots=g.split(/[…⋯.、~～+＋\s]+/).filter(Boolean);
+ var h='<div class="card"><h3 style="margin-top:0">語法結構</h3><div class="chips">';
+ slots.forEach(function(x,i){h+=(i?'<span class="plus">＋</span>':'')+'<span class="chip" style="background:var('+COL[i%4]+')">'+esc(x)+'</span>'});
+ h+='</div><h3>建議的視覺呈現</h3><p><span class="badge">主推</span><b>'+t.n+'</b></p><p>'+esc(reason(t,g))+'</p>';
+ if(t2)h+='<p><span class="badge" style="background:var(--mut)">備選</span><b>'+t2.n+'</b>：'+esc(t2.lay)+'。</p>';
+ if(top.s===0)h+='<p class="note">未命中明確關鍵詞，先以「情境對話漫畫」處理；可自行選擇更貼近語意的形式。</p>';
+ h+='</div>';
+ sents.forEach(function(s,i){
+  h+='<div class="card"><h3 style="margin-top:0">例句 '+(i+1)+'：'+esc(s)+'</h3><h4>圖片提示詞（中文）</h4>'+box("a"+i,imgZh(t,g,s,o,slots))+'<h4>Image prompt (English)</h4>'+box("b"+i,imgEn(t,g,s,o,slots))+'<h4>影片提示詞</h4>'+box("c"+i,vid(t,g,s,o))+'</div>';
+ });
+ h+='<p class="note">提醒：目前多數圖像模型生成中文字容易出錯，建議選「不放文字」，生成後用簡報或影像軟體疊上語法標籤與例句。</p>';
+ var out=$("out");out.innerHTML=h;out.style.display="block";out.scrollIntoView({behavior:"smooth"});
+};
+document.addEventListener("click",function(e){var id=e.target.getAttribute&&e.target.getAttribute("data-c");if(!id)return;
+ var b=$(id),txt=b.innerText.replace(/^複製\n?/,"").replace(/^已複製\n?/,"");
+ var done=function(){e.target.textContent="已複製";setTimeout(function(){e.target.textContent="複製"},1200)};
+ try{navigator.clipboard.writeText(txt).then(done,function(){fb(txt);done()})}catch(x){fb(txt);done()}
+});
+function fb(t){var a=document.createElement("textarea");a.value=t;document.body.appendChild(a);a.select();try{document.execCommand("copy")}catch(x){}document.body.removeChild(a)}
+</script>
+</body>
+</html>
